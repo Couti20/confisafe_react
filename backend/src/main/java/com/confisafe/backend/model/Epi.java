@@ -1,14 +1,17 @@
 package com.confisafe.backend.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Min;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.ToString;
 import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
 
 @Entity
-@Table(name = "epis")
+@Table(name = "epis", indexes = @Index(name = "idx_epis_empresa", columnList = "empresa_id"))
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -17,6 +20,13 @@ public class Epi {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @JsonIgnore
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "empresa_id", updatable = false, foreignKey = @ForeignKey(name = "fk_epis_empresa"))
+    private Empresa empresa;
 
     @NotBlank(message = "Nome do EPI é obrigatório")
     @Column(nullable = false)

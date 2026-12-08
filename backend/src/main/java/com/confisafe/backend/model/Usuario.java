@@ -1,13 +1,16 @@
 package com.confisafe.backend.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.ToString;
 import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
 
 @Entity
-@Table(name = "usuarios")
+@Table(name = "usuarios", indexes = @Index(name = "idx_usuarios_empresa", columnList = "empresa_id"))
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -16,6 +19,13 @@ public class Usuario {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @JsonIgnore
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "empresa_id", foreignKey = @ForeignKey(name = "fk_usuarios_empresa"))
+    private Empresa empresa;
 
     @NotBlank(message = "E-mail é obrigatório")
     @Email(message = "E-mail inválido")

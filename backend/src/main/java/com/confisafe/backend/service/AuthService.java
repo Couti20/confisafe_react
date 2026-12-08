@@ -7,6 +7,7 @@ import com.confisafe.backend.model.Empresa;
 import com.confisafe.backend.model.Usuario;
 import com.confisafe.backend.repository.EmpresaRepository;
 import com.confisafe.backend.repository.UsuarioRepository;
+import com.confisafe.backend.security.ContaAutenticada;
 import com.confisafe.backend.security.JwtUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -35,7 +36,8 @@ public class AuthService {
         if (empresaOpt.isPresent()) {
             Empresa empresa = empresaOpt.get();
             if (passwordEncoder.matches(request.getSenha(), empresa.getSenha())) {
-                String token = jwtUtil.generateToken(empresa.getEmailCorporativo());
+                String token = jwtUtil.generateToken(
+                        new ContaAutenticada(empresa.getId(), ContaAutenticada.Tipo.EMPRESA, empresa.getEmailCorporativo()));
                 
                 UsuarioDTO dto = new UsuarioDTO();
                 dto.setId(empresa.getId());
@@ -54,7 +56,8 @@ public class AuthService {
         if (usuarioOpt.isPresent()) {
             Usuario usuario = usuarioOpt.get();
             if (passwordEncoder.matches(request.getSenha(), usuario.getSenha())) {
-                String token = jwtUtil.generateToken(usuario.getEmail());
+                String token = jwtUtil.generateToken(
+                        new ContaAutenticada(usuario.getId(), ContaAutenticada.Tipo.USUARIO, usuario.getEmail()));
                 
                 UsuarioDTO dto = new UsuarioDTO();
                 dto.setId(usuario.getId());

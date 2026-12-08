@@ -26,6 +26,27 @@ A interface fica em [localhost:3000](http://localhost:3000). Para executar o Spr
 
 ---
 
+## Atualizar um banco existente
+
+Funcionários, EPIs e treinamentos aparecem somente para a empresa vinculada ao registro. Uma empresa nova começa com esses módulos vazios. Em instalações que já têm dados, os registros existentes ficam guardados no banco e reaparecem quando o vínculo for confirmado.
+
+1. Faça um backup e aplique primeiro em uma cópia do banco. A configuração atual do Hibernate (`ddl-auto=update`) adiciona a coluna opcional `empresa_id` e sua chave estrangeira nas tabelas `funcionarios`, `epis`, `treinamentos` e `usuarios`. O arquivo `sql` é de uma versão anterior e recria tabelas.
+2. Consulte os registros pendentes. Use o ID de cada registro e o da empresa confirmada pelo responsável pelos dados. O número de registros físicos pode ser maior do que o número exibido nas telas durante a conferência.
+
+   ```sql
+   SELECT id, razao_social FROM empresas ORDER BY id;
+
+   SELECT 'funcionarios' AS tabela, COUNT(*) AS sem_vinculo FROM funcionarios WHERE empresa_id IS NULL
+   UNION ALL SELECT 'epis', COUNT(*) FROM epis WHERE empresa_id IS NULL
+   UNION ALL SELECT 'treinamentos', COUNT(*) FROM treinamentos WHERE empresa_id IS NULL
+   UNION ALL SELECT 'usuarios', COUNT(*) FROM usuarios WHERE empresa_id IS NULL;
+   ```
+
+3. Preencha `empresa_id` nas linhas confirmadas e valide as listagens com contas de empresas diferentes. As contas da tabela `usuarios` conservam acesso ao próprio perfil enquanto estiverem sem vínculo. Para acessar os módulos, precisam estar vinculadas à empresa.
+4. Entre novamente após a atualização. As sessões antigas usavam outro formato de identificação.
+
+---
+
 ## 💼 LinkedIn da Equipe
 
 - 🔗 [Leonam Candido](https://linkedin.com/in/leonam-candido)

@@ -3,8 +3,10 @@ package com.confisafe.backend.service;
 import com.confisafe.backend.dto.TreinamentoRequest;
 import com.confisafe.backend.model.TreinamentoRegistro;
 import com.confisafe.backend.repository.TreinamentoRegistroRepository;
+import com.confisafe.backend.security.ContaAtual;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -12,7 +14,11 @@ import java.util.List;
 import java.util.Map;
 
 @Service
+@Transactional
 public class TreinamentoService {
+
+    @Autowired
+    private ContaAtual contaAtual;
 
     @Autowired
     private TreinamentoRegistroRepository repository;
@@ -20,32 +26,33 @@ public class TreinamentoService {
     private static final DateTimeFormatter ISO = DateTimeFormatter.ISO_LOCAL_DATE;
 
     public List<TreinamentoRegistro> listarTodos() {
-        List<TreinamentoRegistro> lista = repository.findAll();
+        List<TreinamentoRegistro> lista = repository.findAllByEmpresaId(contaAtual.empresaDaConta().getId());
         lista.forEach(this::recalcularStatus);
         return lista;
     }
 
     public TreinamentoRegistro criar(TreinamentoRequest req) {
         TreinamentoRegistro t = new TreinamentoRegistro();
+        t.setEmpresa(contaAtual.empresaDaConta());
         aplicarRequest(t, req);
         recalcularStatus(t);
         return repository.save(t);
     }
 
     public void excluir(Long id) {
-        if (!repository.existsById(id)) {
-            throw new IllegalArgumentException("Treinamento não encontrado: " + id);
-        }
-        repository.deleteById(id);
+        TreinamentoRegistro treinamento = repository.findByIdAndEmpresaId(id, contaAtual.empresaDaConta().getId())
+                .orElseThrow(() -> new IllegalArgumentException("Treinamento não encontrado: " + id));
+        repository.delete(treinamento);
     }
 
     public Map<String, Long> estatisticas() {
-        repository.findAll().forEach(this::recalcularStatus);
+        Long empresaId = contaAtual.empresaDaConta().getId();
+        repository.findAllByEmpresaId(empresaId).forEach(this::recalcularStatus);
         return Map.of(
-                "total", repository.count(),
-                "validos", repository.countByStatus(TreinamentoRegistro.StatusTreinamento.VALIDO),
-                "vencendo", repository.countByStatus(TreinamentoRegistro.StatusTreinamento.VENCENDO),
-                "vencidos", repository.countByStatus(TreinamentoRegistro.StatusTreinamento.VENCIDO)
+                "total", repository.countByEmpresaId(empresaId),
+                "validos", repository.countByEmpresaIdAndStatus(empresaId, TreinamentoRegistro.StatusTreinamento.VALIDO),
+                "vencendo", repository.countByEmpresaIdAndStatus(empresaId, TreinamentoRegistro.StatusTreinamento.VENCENDO),
+                "vencidos", repository.countByEmpresaIdAndStatus(empresaId, TreinamentoRegistro.StatusTreinamento.VENCIDO)
         );
     }
 
@@ -61,10 +68,7 @@ public class TreinamentoService {
         } else {
             novoStatus = TreinamentoRegistro.StatusTreinamento.VALIDO;
         }
-        if (novoStatus != t.getStatus()) {
-            t.setStatus(novoStatus);
-            repository.save(t);
-        }
+        t.setStatus(novoStatus);
     }
 
     private void aplicarRequest(TreinamentoRegistro t, TreinamentoRequest req) {
