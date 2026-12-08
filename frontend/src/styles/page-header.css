@@ -1,0 +1,73 @@
+.gestao-cabecalho {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  padding: clamp(20px, 4vw, 38px);
+  border-radius: 18px;
+  background: var(--gestao-gradiente);
+  color: #fff;
+}
+
+.gestao-cabecalho h1 {
+  margin-bottom: 6px;
+  font-size: clamp(1.85rem, 3.1vw, 2.8rem);
+  line-height: 1.12;
+  letter-spacing: -0.04em;
+}
+
+.gestao-cabecalho p {
+  max-width: 56ch;
+  color: #d4e5eb;
+}
+
+.gestao-cabecalho-acoes {
+  display: grid;
+  justify-items: end;
+  flex-shrink: 0;
+  gap: 7px;
+  color: #d4e5eb;
+  font-size: 0.8rem;
+}
+
+.gestao-cabecalho-acoes :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 8px 13px;
+  border: 1px solid #a7c0cb;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--gestao-texto);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.gestao-cabecalho-acoes :is(button, a):hover:not(:disabled) {
+  background: #edf7f2;
+}
+
+.gestao-cabecalho-acoes :is(button, a):focus-visible {
+  outline: 3px solid #a4ebcd;
+  outline-offset: 3px;
+}
+
+.gestao-cabecalho-acoes button:disabled {
+  cursor: default;
+  opacity: 0.75;
+}
+
+@media (max-width: 650px) {
+  .gestao-cabecalho {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .gestao-cabecalho-acoes {
+    justify-items: start;
+  }
+}

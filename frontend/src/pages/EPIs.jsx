@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import AppLayout from '../components/Layout/AppLayout';
+import PageHeader from '../components/ui/PageHeader';
 import { EmptyState, Icon, PageSkeleton } from '../components/ui';
 import { useEmployees, useEPIs } from '../hooks';
 import '../styles/epis.css';
@@ -50,15 +51,11 @@ const EPIs = () => {
 
   return (
     <AppLayout className="page-epis">
-      <div className="page-header">
-        <div>
-          <h2>Conformidade de EPIs</h2>
-          <p>Consulte os EPIs registrados por funcionário e setor.</p>
-        </div>
-        <button type="button" className="btn-primary" onClick={atualizar} disabled={carregando}>
+      <PageHeader title="Conformidade de EPIs" description="Consulte os EPIs registrados por funcionário e setor.">
+        <button type="button" onClick={atualizar} disabled={carregando}>
           <Icon name="refresh" size={17} /> Atualizar
         </button>
-      </div>
+      </PageHeader>
 
       {carregando ? <PageSkeleton /> : falha ? (
         <p className="page-error" role="alert">Não foi possível carregar os dados de EPIs. Tente atualizar a página.</p>

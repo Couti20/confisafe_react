@@ -20,7 +20,6 @@ const Cadastro = () => {
     ramal: '',
     senha: '',
     confirmarSenha: '',
-    termos: false,
   });
 
   const [errors, setErrors] = useState({});
@@ -54,7 +53,6 @@ const Cadastro = () => {
     } else if (step === 3) {
       if (formData.senha.length < 8) newErrors.senha = 'Mínimo 8 caracteres';
       if (formData.senha !== formData.confirmarSenha) newErrors.confirmarSenha = 'Senhas não conferem';
-      if (!formData.termos) newErrors.termos = 'Aceite os termos para continuar';
     }
 
     setErrors(newErrors);
@@ -145,8 +143,8 @@ const Cadastro = () => {
           </Link>
 
           <div className="branding-text">
-            <h2>Comece a proteger sua equipe hoje</h2>
-            <p>Junte-se a mais de 500 empresas que confiam no ConfiSafe para garantir a segurança dos seus colaboradores.</p>
+            <h2>Crie a conta da sua empresa</h2>
+            <p>Centralize os registros de funcionários, EPIs e treinamentos da sua equipe.</p>
           </div>
 
           <div className="benefits-list">
@@ -158,8 +156,8 @@ const Cadastro = () => {
                 </svg>
               </div>
               <div className="benefit-text">
-                <strong>14 dias grátis</strong>
-                <span>Teste todas as funcionalidades sem compromisso</span>
+                <strong>Painel de gestão</strong>
+                <span>Acompanhe pendências da equipe em um só lugar</span>
               </div>
             </div>
             
@@ -171,8 +169,8 @@ const Cadastro = () => {
                 </svg>
               </div>
               <div className="benefit-text">
-                <strong>Sem cartão de crédito</strong>
-                <span>Comece agora, pague depois se quiser</span>
+                <strong>Conferência de EPIs</strong>
+                <span>Registre as conferências e consulte a situação por setor</span>
               </div>
             </div>
             
@@ -184,31 +182,15 @@ const Cadastro = () => {
                 </svg>
               </div>
               <div className="benefit-text">
-                <strong>Suporte dedicado</strong>
-                <span>Equipe especializada para ajudar na implantação</span>
+                <strong>Relatórios em CSV</strong>
+                <span>Consulte e exporte os registros da empresa</span>
               </div>
-            </div>
-          </div>
-
-          <div className="trust-badges">
-            <div className="badge">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-              </svg>
-              <span>SSL Seguro</span>
-            </div>
-            <div className="badge">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-                <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-              </svg>
-              <span>LGPD Compliant</span>
             </div>
           </div>
         </div>
 
         <div className="branding-footer">
-          <p>© 2025 ConfiSafe. Todos os direitos reservados.</p>
+          <p>© {new Date().getFullYear()} ConfiSafe</p>
         </div>
       </div>
 
@@ -592,21 +574,6 @@ const Cadastro = () => {
                 </div>
               </div>
 
-              <div className="checkbox-wrapper">
-                <label className="custom-checkbox">
-                  <input
-                    type="checkbox"
-                    name="termos"
-                    checked={formData.termos}
-                    onChange={handleInputChange}
-                  />
-                  <span className="checkmark"></span>
-                  <span className="checkbox-text">
-                    Li e aceito os <Link to="#">Termos de Uso</Link> e a <Link to="#">Política de Privacidade</Link>
-                  </span>
-                </label>
-                {errors.termos && <span className="error-text">{errors.termos}</span>}
-              </div>
             </div>
 
             {/* Navigation Buttons */}

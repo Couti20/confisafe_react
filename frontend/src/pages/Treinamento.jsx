@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import AppLayout from '../components/Layout/AppLayout';
+import PageHeader from '../components/ui/PageHeader';
 import { Icon, ConfirmDialog, PageSkeleton, EmptyState } from '../components/ui';
 import { useTreinamentos } from '../hooks';
 import '../styles/treinamento.css';
@@ -86,15 +87,11 @@ const Treinamento = () => {
 
   return (
     <AppLayout className="page-treinamento">
-      <div className="page-header">
-        <div>
-          <h2>Treinamentos</h2>
-          <p>Registre capacitações concluídas e acompanhe a validade de cada uma.</p>
-        </div>
-        <button type="button" className="btn-primary" onClick={abrirFormulario} disabled={loading || Boolean(error) || Boolean(form)}>
+      <PageHeader title="Treinamentos" description="Registre capacitações concluídas e acompanhe a validade de cada uma.">
+        <button type="button" onClick={abrirFormulario} disabled={loading || Boolean(error) || Boolean(form)}>
           <Icon name="plus" size={17} /> Novo treinamento
         </button>
-      </div>
+      </PageHeader>
 
       {form && (
         <form className="treinamento-form" onSubmit={salvar}>

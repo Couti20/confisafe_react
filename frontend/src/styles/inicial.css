@@ -14,59 +14,6 @@
   margin-inline: auto;
 }
 
-.painel-cabecalho {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 20px;
-  padding: clamp(20px, 4vw, 38px);
-  border-radius: 18px;
-  background: radial-gradient(ellipse at bottom right, #204e53, transparent 76%), #132d40;
-  color: #fff;
-}
-
-.painel-cabecalho h2 {
-  margin-bottom: 6px;
-  font-size: clamp(1.85rem, 3.1vw, 2.8rem);
-  line-height: 1.12;
-  letter-spacing: -0.04em;
-}
-
-.painel-cabecalho p {
-  max-width: 52ch;
-  color: #d4e5eb;
-}
-
-.painel-atualizacao {
-  display: grid;
-  justify-items: end;
-  gap: 7px;
-  flex-shrink: 0;
-  font-size: 0.78rem;
-  color: #d4e5eb;
-}
-
-.painel-atualizacao button {
-  display: inline-flex;
-  gap: 8px;
-  align-items: center;
-  min-height: 42px;
-  padding: 8px 13px;
-  border: 1px solid #a7c0cb;
-  border-radius: 8px;
-  background: #fff;
-  color: #173748;
-  font: inherit;
-  font-size: 0.875rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.painel-atualizacao button:disabled {
-  cursor: wait;
-  opacity: 0.75;
-}
-
 .painel-indicadores,
 .painel-detalhes {
   display: grid;
@@ -280,13 +227,9 @@
   text-underline-offset: 3px;
 }
 
-.painel-gestao :is(a, button):focus-visible {
+.painel-gestao a:focus-visible {
   outline: 3px solid #13745e;
   outline-offset: 3px;
-}
-
-.painel-atualizacao button:focus-visible {
-  outline-color: #a4ebcd;
 }
 
 @media (max-width: 1050px) {
@@ -298,15 +241,6 @@
 @media (max-width: 620px) {
   .painel-gestao {
     gap: 16px;
-  }
-
-  .painel-cabecalho {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .painel-atualizacao {
-    justify-items: start;
   }
 
   .painel-indicadores {

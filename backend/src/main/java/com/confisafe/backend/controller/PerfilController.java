@@ -29,6 +29,8 @@ public class PerfilController {
     public ResponseEntity<?> atualizar(@Valid @RequestBody PerfilRequest req) {
         try {
             return ResponseEntity.ok(service.atualizarPerfil(req));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("erro", e.getMessage()));
         } catch (IllegalStateException e) {
             return ResponseEntity.internalServerError().body(Map.of("erro", e.getMessage()));
         }
