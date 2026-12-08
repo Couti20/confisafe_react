@@ -1,50 +1,34 @@
 import React from 'react';
 import Icon from './Icon';
+import '../../styles/pagination.css';
 
-/**
- * Paginação numérica reutilizável. Não renderiza nada se houver 1 página ou menos.
- *
- * @param {number} currentPage - página atual (1-indexed)
- * @param {number} totalPages - total de páginas
- * @param {function} onPageChange - recebe o número da página clicada
- */
-const Pagination = ({ currentPage, totalPages, onPageChange }) => {
+const Pagination = ({ currentPage, totalPages, onPageChange, disabled = false }) => {
   if (totalPages <= 1) return null;
 
-  const pages = Array.from({ length: totalPages }, (_, i) => i + 1);
+  const pages = [...new Set([1, currentPage - 1, currentPage, currentPage + 1, totalPages])]
+    .filter((page) => page >= 1 && page <= totalPages)
+    .sort((a, b) => a - b);
 
   return (
-    <div className="pagination">
-      <button
-        className="pagination-btn"
-        onClick={() => onPageChange(currentPage - 1)}
-        disabled={currentPage === 1}
-      >
-        <Icon name="chevron-left" size={16} />
-        Anterior
+    <nav className="gestao-paginacao" aria-label="Páginas de funcionários">
+      <button type="button" onClick={() => onPageChange(currentPage - 1)} disabled={disabled || currentPage <= 1}>
+        <Icon name="chevron-left" size={16} /> Anterior
       </button>
-
-      <div className="pagination-numbers">
-        {pages.map((page) => (
-          <button
-            key={page}
-            className={`pagination-number ${currentPage === page ? 'active' : ''}`}
-            onClick={() => onPageChange(page)}
-          >
-            {page}
-          </button>
+      <div className="gestao-paginacao-numeros">
+        {pages.map((page, i) => (
+          <React.Fragment key={page}>
+            {i > 0 && page - pages[i - 1] > 1 && <span aria-hidden="true">…</span>}
+            <button type="button" onClick={() => onPageChange(page)} disabled={disabled}
+              aria-label={`Página ${page}`} aria-current={currentPage === page ? 'page' : undefined}>
+              {page}
+            </button>
+          </React.Fragment>
         ))}
       </div>
-
-      <button
-        className="pagination-btn"
-        onClick={() => onPageChange(currentPage + 1)}
-        disabled={currentPage === totalPages}
-      >
-        Próxima
-        <Icon name="chevron-right" size={16} />
+      <button type="button" onClick={() => onPageChange(currentPage + 1)} disabled={disabled || currentPage >= totalPages}>
+        Próxima <Icon name="chevron-right" size={16} />
       </button>
-    </div>
+    </nav>
   );
 };
 

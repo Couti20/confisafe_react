@@ -1,13 +1,13 @@
 // ============================================================================
 // CONTROLE DE ACESSO - Página principal para gerenciamento de acessos
 // ============================================================================
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { useSearchParams } from 'react-router-dom';
 
 import AppLayout from '../components/Layout/AppLayout';
 import PageHeader from '../components/ui/PageHeader';
-import { Icon, Modal, StatCard, Pagination, ConfirmDialog, PageSkeleton, EmptyState } from '../components/ui';
+import { Icon, Modal, StatCard, Pagination, ConfirmDialog, EmptyState } from '../components/ui';
 import { useEmployees, useDebounce } from '../hooks';
 
 import '../styles/controle-acesso.css';
@@ -42,44 +42,26 @@ const ControleAcesso = () => {
   // ==========================================================================
   // DADOS
   // ==========================================================================
-  const { employees, addEmployee, updateEmployee, deleteEmployee, toggleStatus, loading, error } = useEmployees();
-  const debouncedSearch = useDebounce(searchTerm, 300);
+  const debouncedSearch = useDebounce(searchTerm.trim(), 300);
+  const { employees, total, totalPages, estatisticas, addEmployee, updateEmployee, deleteEmployee, toggleStatus,
+    loading, error, refresh } = useEmployees({
+    busca: debouncedSearch, status: filterType === 'all' ? '' : filterType, pagina: currentPage, comEstatisticas: true,
+  });
+  const paginaVisivel = Math.min(currentPage, Math.max(1, totalPages));
+  const buscando = searchTerm.trim() !== debouncedSearch || loading || (!error && paginaVisivel !== currentPage);
+
+  useEffect(() => {
+    if (!loading && !error && currentPage > paginaVisivel) setCurrentPage(paginaVisivel);
+  }, [currentPage, paginaVisivel, loading, error]);
 
   const stats = [
-    { label: 'Funcionários cadastrados', value: employees.length,
+    { label: 'Funcionários cadastrados', value: estatisticas?.total ?? '—',
       icon: <Icon name="users" size={24} />, color: 'blue' },
-    { label: 'Funcionários ativos', value: employees.filter((e) => e.status === 'ativo').length,
+    { label: 'Funcionários ativos', value: estatisticas?.ativos ?? '—',
       icon: <Icon name="check" size={24} />, color: 'success' },
-    { label: 'Funcionários bloqueados', value: employees.filter((e) => e.status === 'bloqueado').length,
+    { label: 'Funcionários bloqueados', value: estatisticas?.bloqueados ?? '—',
       icon: <Icon name="lock" size={24} />, color: 'orange' },
   ];
-
-  // ==========================================================================
-  // PAGINAÇÃO E FILTROS
-  // ==========================================================================
-  const itemsPerPage = 5;
-
-  const filteredEmployees = employees.filter((emp) => {
-    const termo = debouncedSearch.toLowerCase();
-    const matchSearch =
-      emp.nome.toLowerCase().includes(termo) ||
-      emp.cargo.toLowerCase().includes(termo) ||
-      emp.area.toLowerCase().includes(termo);
-    const matchFilter = filterType === 'all' || emp.status === filterType;
-    return matchSearch && matchFilter;
-  });
-
-  const totalPages = Math.ceil(filteredEmployees.length / itemsPerPage);
-  const paginaVisivel = Math.min(currentPage, Math.max(1, totalPages));
-  const startIndex = (paginaVisivel - 1) * itemsPerPage;
-  const paginatedEmployees = filteredEmployees.slice(startIndex, startIndex + itemsPerPage);
-
-  // ==========================================================================
-  // HELPERS
-  // ==========================================================================
-  const handlePageChange = (page) => {
-    if (page >= 1 && page <= totalPages) setCurrentPage(page);
-  };
 
   const getInitials = (name) =>
     name
@@ -228,8 +210,6 @@ const ControleAcesso = () => {
   // ==========================================================================
   // RENDER
   // ==========================================================================
-  if (loading) return <AppLayout className="page-controle-acesso"><PageSkeleton /></AppLayout>;
-  if (error) return <AppLayout className="page-controle-acesso"><p className="page-error">Erro ao carregar dados: {error}</p></AppLayout>;
 
   return (
     <AppLayout className="page-controle-acesso">
@@ -255,6 +235,7 @@ const ControleAcesso = () => {
             className="search-input"
             aria-label="Buscar funcionários por nome, cargo ou área"
             placeholder="Buscar por nome, cargo ou área..."
+            maxLength={255}
             value={searchTerm}
             onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
           />
@@ -262,26 +243,29 @@ const ControleAcesso = () => {
         <div className="filter-group">
           <button
             className={`filter-chip ${filterType === 'all' ? 'active' : ''}`}
+            aria-pressed={filterType === 'all'}
             onClick={() => setFilterType('all')}
           >
-            Todos<span className="chip-count">{employees.length}</span>
+            Todos<span className="chip-count">{estatisticas?.total ?? '—'}</span>
           </button>
           <button
             className={`filter-chip ${filterType === 'ativo' ? 'active' : ''}`}
+            aria-pressed={filterType === 'ativo'}
             onClick={() => setFilterType('ativo')}
           >
             Ativos
             <span className="chip-count">
-              {employees.filter((e) => e.status === 'ativo').length}
+              {estatisticas?.ativos ?? '—'}
             </span>
           </button>
           <button
             className={`filter-chip ${filterType === 'bloqueado' ? 'active' : ''}`}
+            aria-pressed={filterType === 'bloqueado'}
             onClick={() => setFilterType('bloqueado')}
           >
             Bloqueados
             <span className="chip-count">
-              {employees.filter((e) => e.status === 'bloqueado').length}
+              {estatisticas?.bloqueados ?? '—'}
             </span>
           </button>
         </div>
@@ -291,10 +275,10 @@ const ControleAcesso = () => {
       <div className="card">
         <div className="card-header">
           <h2 className="card-title">Funcionários Cadastrados</h2>
-          <span className="result-count">{filteredEmployees.length} resultado(s)</span>
+          <span className="result-count" role="status">{buscando ? 'Buscando…' : error ? 'Consulta indisponível' : `${total} resultado(s)`}</span>
         </div>
         <div className="card-body">
-          <div className="table-wrapper">
+          <div className="table-wrapper" role="region" tabIndex={0} aria-label="Tabela de funcionários">
             <table className="data-table">
               <thead>
                 <tr>
@@ -307,8 +291,17 @@ const ControleAcesso = () => {
                 </tr>
               </thead>
               <tbody>
-                {paginatedEmployees.length > 0 ? (
-                  paginatedEmployees.map((emp) => (
+                {buscando ? (
+                  <tr><td colSpan="6">Carregando funcionários…</td></tr>
+                ) : error ? (
+                  <tr><td colSpan="6">
+                    <p role="alert">{error.response?.status === 403
+                      ? 'Sua conta precisa estar vinculada a uma empresa.'
+                      : 'Não foi possível carregar os funcionários.'}</p>
+                    <button type="button" className="btn btn-secondary" onClick={refresh}>Tentar novamente</button>
+                  </td></tr>
+                ) : employees.length > 0 ? (
+                  employees.map((emp) => (
                     <tr key={emp.id} className="table-row">
                       <td>
                         <div className="employee-info">
@@ -383,7 +376,8 @@ const ControleAcesso = () => {
           <Pagination
             currentPage={paginaVisivel}
             totalPages={totalPages}
-            onPageChange={handlePageChange}
+            onPageChange={setCurrentPage}
+            disabled={buscando || Boolean(error)}
           />
         </div>
       </div>
