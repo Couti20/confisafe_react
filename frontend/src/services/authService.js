@@ -30,7 +30,10 @@ const authService = {
 
       return response.data;
     } catch (error) {
-      throw error.response?.data || { message: 'Erro ao fazer login' };
+      if (error.response?.status === 401) {
+        throw new Error('E-mail ou senha inválidos.');
+      }
+      throw new Error('Não foi possível entrar agora. Tente novamente.');
     }
   },
 

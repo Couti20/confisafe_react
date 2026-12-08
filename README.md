@@ -8,6 +8,24 @@ O sistema conta com **interface web (desktop)** e previsão de **expansão para 
 
 ---
 
+## Rodar localmente com Docker
+
+Crie um arquivo `.env` na raiz e configure `JWT_SECRET` com uma chave aleatória exclusiva da instalação. No Linux ou macOS, se o arquivo ainda não existir, use o comando abaixo com OpenSSL instalado.
+
+```sh
+(umask 077 && set -C && printf 'JWT_SECRET=%s\n' "$(openssl rand -hex 32)" > .env)
+```
+
+No Windows, crie ou edite o `.env` e coloque a saída de `openssl rand -hex 32` depois de `JWT_SECRET=`. Se já houver um `.env`, adicione a variável ao arquivo existente.
+
+```sh
+docker compose up --build
+```
+
+A interface fica em [localhost:3000](http://localhost:3000). Para executar o Spring Boot diretamente, defina `JWT_SECRET` no ambiente do processo Java. Ao trocar a chave, os usuários precisam entrar novamente. A alteração de senha com sessão ativa fica em Configurações. Para recuperar uma conta sem acesso, procure a equipe responsável pela instalação.
+
+---
+
 ## 💼 LinkedIn da Equipe
 
 - 🔗 [Leonam Candido](https://linkedin.com/in/leonam-candido)

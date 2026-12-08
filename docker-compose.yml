@@ -71,8 +71,8 @@ services:
       SPRING_JPA_HIBERNATE_DDL_AUTO: update
       SPRING_JPA_SHOW_SQL: "false"
       
-      # JWT (troque em produção!)
-      JWT_SECRET: ChaveSecretaSuperSeguraParaConfisafe2025MudeEmProducaoComPeloMenos32Caracteres
+      # JWT
+      JWT_SECRET: "${JWT_SECRET:?Defina JWT_SECRET no arquivo .env ou no ambiente}"
       JWT_EXPIRATION: 86400000
       
       # Profile Spring

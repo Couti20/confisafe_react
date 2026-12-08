@@ -10,3 +10,6 @@ yarn-error.log*
 build/
 dist/
 .eslintcache
+
+.env
+/backend/target/
