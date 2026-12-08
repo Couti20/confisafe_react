@@ -5,8 +5,10 @@ import com.confisafe.backend.model.Epi;
 import com.confisafe.backend.model.Funcionario;
 import com.confisafe.backend.repository.EpiRepository;
 import com.confisafe.backend.repository.FuncionarioRepository;
+import com.confisafe.backend.security.ContaAtual;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -14,7 +16,11 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
+@Transactional
 public class EpiService {
+
+    @Autowired
+    private ContaAtual contaAtual;
 
     @Autowired
     private EpiRepository epiRepository;
@@ -23,27 +29,24 @@ public class EpiService {
     private FuncionarioRepository funcionarioRepository;
 
     public List<Epi> listarTodos() {
-        return epiRepository.findAll();
+        return epiRepository.findAllByEmpresaId(contaAtual.empresaDaConta().getId());
     }
 
     public Epi criar(EpiRequest req) {
         Epi epi = new Epi();
+        epi.setEmpresa(contaAtual.empresaDaConta());
         aplicarRequest(epi, req);
         return epiRepository.save(epi);
     }
 
     public Epi atualizar(Long id, EpiRequest req) {
-        Epi epi = epiRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("EPI não encontrado: " + id));
+        Epi epi = buscarDaEmpresa(id);
         aplicarRequest(epi, req);
         return epiRepository.save(epi);
     }
 
     public void excluir(Long id) {
-        if (!epiRepository.existsById(id)) {
-            throw new IllegalArgumentException("EPI não encontrado: " + id);
-        }
-        epiRepository.deleteById(id);
+        epiRepository.delete(buscarDaEmpresa(id));
     }
 
     /**
@@ -51,7 +54,7 @@ public class EpiService {
      * Retorna lista de mapas prontos para serialização JSON.
      */
     public List<Map<String, Object>> listarAreas() {
-        List<Funcionario> funcionarios = funcionarioRepository.findAll();
+        List<Funcionario> funcionarios = funcionarioRepository.findAllByEmpresaId(contaAtual.empresaDaConta().getId());
 
         Map<String, List<Funcionario>> porArea = funcionarios.stream()
                 .collect(Collectors.groupingBy(Funcionario::getArea));
@@ -78,6 +81,11 @@ public class EpiService {
             ));
         }
         return resultado;
+    }
+
+    private Epi buscarDaEmpresa(Long id) {
+        return epiRepository.findByIdAndEmpresaId(id, contaAtual.empresaDaConta().getId())
+                .orElseThrow(() -> new IllegalArgumentException("EPI não encontrado: " + id));
     }
 
     private void aplicarRequest(Epi epi, EpiRequest req) {

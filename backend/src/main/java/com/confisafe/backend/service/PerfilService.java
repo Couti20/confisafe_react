@@ -5,121 +5,89 @@ import com.confisafe.backend.dto.PerfilRequest;
 import com.confisafe.backend.dto.UsuarioDTO;
 import com.confisafe.backend.model.Empresa;
 import com.confisafe.backend.model.Usuario;
-import com.confisafe.backend.repository.EmpresaRepository;
-import com.confisafe.backend.repository.UsuarioRepository;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.core.context.SecurityContextHolder;
+import com.confisafe.backend.security.ContaAtual;
+import com.confisafe.backend.security.ContaAutenticada;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-
-import java.util.Optional;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@Transactional
 public class PerfilService {
 
-    @Autowired private EmpresaRepository empresaRepository;
-    @Autowired private UsuarioRepository usuarioRepository;
-    @Autowired private PasswordEncoder passwordEncoder;
+    private final ContaAtual contaAtual;
+    private final PasswordEncoder passwordEncoder;
 
-    /** Retorna o e-mail do usuário logado via JWT (principal do SecurityContext). */
-    private String emailAtual() {
-        return (String) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+    public PerfilService(ContaAtual contaAtual, PasswordEncoder passwordEncoder) {
+        this.contaAtual = contaAtual;
+        this.passwordEncoder = passwordEncoder;
     }
 
-    // -----------------------------------------------------------------------
-    // Buscar perfil
-    // -----------------------------------------------------------------------
+    @Transactional(readOnly = true)
     public UsuarioDTO buscarPerfil() {
-        String email = emailAtual();
-
-        Optional<Empresa> empresaOpt = empresaRepository.findByEmailCorporativo(email);
-        if (empresaOpt.isPresent()) {
-            Empresa e = empresaOpt.get();
-            UsuarioDTO dto = new UsuarioDTO();
-            dto.setId(e.getId());
-            dto.setEmail(e.getEmailCorporativo());
-            dto.setNomeCompleto(e.getNomeResponsavel());
-            dto.setCargo(e.getCargo());
-            dto.setDepartamento(e.getDepartamento());
-            dto.setTelefone(e.getTelefone());
-            return dto;
+        ContaAutenticada conta = contaAtual.identidade();
+        if (conta.tipo() == ContaAutenticada.Tipo.EMPRESA) {
+            return paraDto(contaAtual.carregarEmpresa(conta));
         }
-
-        Optional<Usuario> usuarioOpt = usuarioRepository.findByEmail(email);
-        if (usuarioOpt.isPresent()) {
-            Usuario u = usuarioOpt.get();
-            UsuarioDTO dto = new UsuarioDTO();
-            dto.setId(u.getId());
-            dto.setEmail(u.getEmail());
-            dto.setNomeCompleto(u.getNomeCompleto());
-            dto.setCargo(u.getCargo());
-            dto.setDepartamento(u.getDepartamento());
-            dto.setTelefone(u.getTelefone());
-            return dto;
-        }
-
-        throw new IllegalStateException("Usuário autenticado não encontrado no banco de dados.");
+        return paraDto(contaAtual.carregarUsuario(conta));
     }
 
-    // -----------------------------------------------------------------------
-    // Atualizar perfil
-    // -----------------------------------------------------------------------
     public UsuarioDTO atualizarPerfil(PerfilRequest req) {
-        String email = emailAtual();
-
-        Optional<Empresa> empresaOpt = empresaRepository.findByEmailCorporativo(email);
-        if (empresaOpt.isPresent()) {
-            Empresa e = empresaOpt.get();
-            e.setNomeResponsavel(req.getNomeCompleto());
-            if (req.getTelefone() != null) e.setTelefone(req.getTelefone());
-            if (req.getRamal() != null) e.setRamal(req.getRamal());
-            if (req.getDepartamento() != null) e.setDepartamento(req.getDepartamento());
-            empresaRepository.save(e);
-            return buscarPerfil();
+        ContaAutenticada conta = contaAtual.identidade();
+        if (conta.tipo() == ContaAutenticada.Tipo.EMPRESA) {
+            Empresa empresa = contaAtual.carregarEmpresa(conta);
+            empresa.setNomeResponsavel(req.getNomeCompleto());
+            if (req.getTelefone() != null) empresa.setTelefone(req.getTelefone());
+            if (req.getRamal() != null) empresa.setRamal(req.getRamal());
+            if (req.getDepartamento() != null) empresa.setDepartamento(req.getDepartamento());
+            return paraDto(empresa);
         }
 
-        Optional<Usuario> usuarioOpt = usuarioRepository.findByEmail(email);
-        if (usuarioOpt.isPresent()) {
-            Usuario u = usuarioOpt.get();
-            u.setNomeCompleto(req.getNomeCompleto());
-            if (req.getTelefone() != null) u.setTelefone(req.getTelefone());
-            if (req.getRamal() != null) u.setRamal(req.getRamal());
-            if (req.getDepartamento() != null) u.setDepartamento(req.getDepartamento());
-            usuarioRepository.save(u);
-            return buscarPerfil();
-        }
-
-        throw new IllegalStateException("Usuário autenticado não encontrado no banco de dados.");
+        Usuario usuario = contaAtual.carregarUsuario(conta);
+        usuario.setNomeCompleto(req.getNomeCompleto());
+        if (req.getTelefone() != null) usuario.setTelefone(req.getTelefone());
+        if (req.getRamal() != null) usuario.setRamal(req.getRamal());
+        if (req.getDepartamento() != null) usuario.setDepartamento(req.getDepartamento());
+        return paraDto(usuario);
     }
 
-    // -----------------------------------------------------------------------
-    // Alterar senha
-    // -----------------------------------------------------------------------
     public void alterarSenha(AlterarSenhaRequest req) {
-        String email = emailAtual();
-
-        Optional<Empresa> empresaOpt = empresaRepository.findByEmailCorporativo(email);
-        if (empresaOpt.isPresent()) {
-            Empresa e = empresaOpt.get();
-            if (!passwordEncoder.matches(req.getSenhaAtual(), e.getSenha())) {
-                throw new IllegalArgumentException("Senha atual incorreta.");
-            }
-            e.setSenha(passwordEncoder.encode(req.getNovaSenha()));
-            empresaRepository.save(e);
-            return;
+        ContaAutenticada conta = contaAtual.identidade();
+        if (conta.tipo() == ContaAutenticada.Tipo.EMPRESA) {
+            Empresa empresa = contaAtual.carregarEmpresa(conta);
+            empresa.setSenha(novaSenhaCodificada(req, empresa.getSenha()));
+        } else {
+            Usuario usuario = contaAtual.carregarUsuario(conta);
+            usuario.setSenha(novaSenhaCodificada(req, usuario.getSenha()));
         }
+    }
 
-        Optional<Usuario> usuarioOpt = usuarioRepository.findByEmail(email);
-        if (usuarioOpt.isPresent()) {
-            Usuario u = usuarioOpt.get();
-            if (!passwordEncoder.matches(req.getSenhaAtual(), u.getSenha())) {
-                throw new IllegalArgumentException("Senha atual incorreta.");
-            }
-            u.setSenha(passwordEncoder.encode(req.getNovaSenha()));
-            usuarioRepository.save(u);
-            return;
+    private String novaSenhaCodificada(AlterarSenhaRequest req, String senhaSalva) {
+        if (!passwordEncoder.matches(req.getSenhaAtual(), senhaSalva)) {
+            throw new IllegalArgumentException("Senha atual incorreta.");
         }
+        return passwordEncoder.encode(req.getNovaSenha());
+    }
 
-        throw new IllegalStateException("Usuário autenticado não encontrado no banco de dados.");
+    private UsuarioDTO paraDto(Empresa empresa) {
+        UsuarioDTO dto = new UsuarioDTO();
+        dto.setId(empresa.getId());
+        dto.setEmail(empresa.getEmailCorporativo());
+        dto.setNomeCompleto(empresa.getNomeResponsavel());
+        dto.setCargo(empresa.getCargo());
+        dto.setDepartamento(empresa.getDepartamento());
+        dto.setTelefone(empresa.getTelefone());
+        return dto;
+    }
+
+    private UsuarioDTO paraDto(Usuario usuario) {
+        UsuarioDTO dto = new UsuarioDTO();
+        dto.setId(usuario.getId());
+        dto.setEmail(usuario.getEmail());
+        dto.setNomeCompleto(usuario.getNomeCompleto());
+        dto.setCargo(usuario.getCargo());
+        dto.setDepartamento(usuario.getDepartamento());
+        dto.setTelefone(usuario.getTelefone());
+        return dto;
     }
 }

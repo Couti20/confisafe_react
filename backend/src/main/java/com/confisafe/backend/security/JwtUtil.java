@@ -1,6 +1,9 @@
 package com.confisafe.backend.security;
 
-import io.jsonwebtoken.*;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
+import io.jsonwebtoken.JwtParser;
+import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -8,11 +11,13 @@ import org.springframework.stereotype.Component;
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
+import java.util.Optional;
 
 @Component
 public class JwtUtil {
 
     private final SecretKey signingKey;
+    private final JwtParser parser;
     private final long expiration;
 
     public JwtUtil(@Value("${jwt.secret}") String secret, @Value("${jwt.expiration}") long expiration) {
@@ -20,40 +25,35 @@ public class JwtUtil {
             throw new IllegalArgumentException("Configure JWT_SECRET com uma chave aleatória de pelo menos 32 bytes");
         }
         this.signingKey = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+        this.parser = Jwts.parser().verifyWith(signingKey).build();
         this.expiration = expiration;
     }
 
-    public String generateToken(String email) {
+    public String generateToken(ContaAutenticada conta) {
         return Jwts.builder()
-                .subject(email)
+                .subject(conta.id().toString())
+                .claim("tipo", conta.tipo().name())
+                .claim("email", conta.email())
                 .issuedAt(new Date())
                 .expiration(new Date(System.currentTimeMillis() + expiration))
                 .signWith(signingKey)
                 .compact();
     }
 
-    public String extractEmail(String token) {
-        return extractClaims(token).getSubject();
-    }
-
-    public boolean validateToken(String token) {
+    public Optional<ContaAutenticada> lerConta(String token) {
         try {
-            extractClaims(token);
-            return true;
+            Claims claims = parser.parseSignedClaims(token).getPayload();
+            long id = Long.parseLong(claims.getSubject());
+            String tipo = claims.get("tipo", String.class);
+            String email = claims.get("email", String.class);
+            if (id <= 0 || tipo == null || email == null || email.isBlank()
+                    || claims.getExpiration() == null) {
+                return Optional.empty();
+            }
+
+            return Optional.of(new ContaAutenticada(id, ContaAutenticada.Tipo.valueOf(tipo), email));
         } catch (JwtException | IllegalArgumentException e) {
-            return false;
+            return Optional.empty();
         }
-    }
-
-    public boolean isTokenExpired(String token) {
-        return extractClaims(token).getExpiration().before(new Date());
-    }
-
-    private Claims extractClaims(String token) {
-        return Jwts.parser()
-                .verifyWith(signingKey)
-                .build()
-                .parseSignedClaims(token)
-                .getPayload();
     }
 }

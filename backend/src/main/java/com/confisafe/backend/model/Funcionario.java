@@ -1,8 +1,11 @@
 package com.confisafe.backend.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.ToString;
 import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
 import org.hibernate.annotations.CreationTimestamp;
@@ -10,7 +13,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "funcionarios")
+@Table(name = "funcionarios", indexes = @Index(name = "idx_funcionarios_empresa", columnList = "empresa_id"))
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -19,6 +22,13 @@ public class Funcionario {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @JsonIgnore
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "empresa_id", updatable = false, foreignKey = @ForeignKey(name = "fk_funcionarios_empresa"))
+    private Empresa empresa;
 
     @NotBlank(message = "Nome é obrigatório")
     @Column(nullable = false)

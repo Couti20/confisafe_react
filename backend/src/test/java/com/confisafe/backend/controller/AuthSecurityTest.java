@@ -3,6 +3,7 @@ package com.confisafe.backend.controller;
 import com.confisafe.backend.config.SecurityConfig;
 import com.confisafe.backend.dto.LoginRequest;
 import com.confisafe.backend.dto.LoginResponse;
+import com.confisafe.backend.security.ContaAutenticada;
 import com.confisafe.backend.security.JwtAuthenticationFilter;
 import com.confisafe.backend.security.JwtUtil;
 import com.confisafe.backend.service.AuthService;
@@ -44,7 +45,7 @@ class AuthSecurityTest {
                 .andExpect(status().isUnauthorized());
 
         mvc.perform(post(path)
-                    .header("Authorization", "Bearer " + jwtUtil.generateToken("conta@example.com"))
+                    .header("Authorization", "Bearer " + jwtUtil.generateToken(new ContaAutenticada(1L, ContaAutenticada.Tipo.EMPRESA, "conta@example.com")))
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("{}"))
                 .andExpect(status().isNotFound());
@@ -70,7 +71,7 @@ class AuthSecurityTest {
     void validacaoExigeSessao() throws Exception {
         mvc.perform(get("/api/auth/validate")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/auth/validate")
-                    .header("Authorization", "Bearer " + jwtUtil.generateToken("conta@example.com")))
+                    .header("Authorization", "Bearer " + jwtUtil.generateToken(new ContaAutenticada(1L, ContaAutenticada.Tipo.EMPRESA, "conta@example.com"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.valido").value(true))
                 .andExpect(jsonPath("$.email").value("conta@example.com"));

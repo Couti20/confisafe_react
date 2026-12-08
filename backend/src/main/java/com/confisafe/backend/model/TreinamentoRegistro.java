@@ -1,15 +1,18 @@
 package com.confisafe.backend.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.ToString;
 import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
 
 import java.time.LocalDate;
 
 @Entity
-@Table(name = "treinamentos")
+@Table(name = "treinamentos", indexes = @Index(name = "idx_treinamentos_empresa", columnList = "empresa_id"))
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -18,6 +21,13 @@ public class TreinamentoRegistro {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @JsonIgnore
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "empresa_id", updatable = false, foreignKey = @ForeignKey(name = "fk_treinamentos_empresa"))
+    private Empresa empresa;
 
     @NotBlank(message = "Nome do funcionário é obrigatório")
     @Column(name = "funcionario_nome", nullable = false)
