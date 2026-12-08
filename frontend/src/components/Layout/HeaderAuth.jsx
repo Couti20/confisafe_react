@@ -9,7 +9,6 @@ const HeaderAuth = ({ onToggleSidebar, sidebarOpen }) => {
 
   const handleLogout = () => {
     sessionStorage.clear();
-    localStorage.clear();
     navigate('/login');
   };
 
@@ -44,7 +43,8 @@ const HeaderAuth = ({ onToggleSidebar, sidebarOpen }) => {
         <button
           className={`menu-toggle ${sidebarOpen ? 'open' : ''}`}
           onClick={onToggleSidebar}
-          aria-label="Abrir menu"
+          aria-label={sidebarOpen ? 'Fechar menu' : 'Abrir menu'}
+          aria-controls="app-sidebar"
           aria-expanded={sidebarOpen}
         >
           <span></span>
