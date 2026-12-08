@@ -1,348 +1,180 @@
 import React, { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import AppLayout from '../components/Layout/AppLayout';
 import { Icon, ConfirmDialog, PageSkeleton, EmptyState } from '../components/ui';
 import { useTreinamentos } from '../hooks';
 import '../styles/treinamento.css';
 
+const FORM_VAZIO = { funcionarioNome: '', funcionarioCargo: '', curso: '', dataConclusao: '', validade: '' };
+const CAMPOS = [
+  ['funcionarioNome', 'Nome do funcionário', 'text'],
+  ['funcionarioCargo', 'Cargo', 'text'],
+  ['curso', 'Curso', 'text'],
+  ['dataConclusao', 'Data de conclusão', 'date'],
+  ['validade', 'Validade', 'date'],
+];
+const STATUS = {
+  valido: { filtro: 'Válidos', rotulo: 'Válido', cor: 'success' },
+  vencendo: { filtro: 'A vencer', rotulo: 'A vencer', cor: 'warning' },
+  vencido: { filtro: 'Vencidos', rotulo: 'Vencido', cor: 'danger' },
+};
+
 const Treinamento = () => {
-  const [activeTab, setActiveTab] = useState('employees');
-  const [filterStatus, setFilterStatus] = useState('all');
-  const [confirm, setConfirm] = useState({ open: false, id: null });
+  const [params, setParams] = useSearchParams();
+  const [form, setForm] = useState(null);
+  const [salvando, setSalvando] = useState(false);
+  const [erroForm, setErroForm] = useState('');
+  const [treinamentoExcluir, setTreinamentoExcluir] = useState(null);
+  const { trainings, createTraining, deleteTraining, loading, error, refresh } = useTreinamentos();
 
-  const { trainings, courses, scheduledTrainings, deleteTraining, loading, error } = useTreinamentos();
+  const statusParam = params.get('status');
+  const filtro = Object.hasOwn(STATUS, statusParam) ? statusParam : '';
+  const treinamentos = filtro ? trainings.filter((treinamento) => treinamento.status === filtro) : trainings;
 
-  const stats = [
-    {
-      label: 'Funcionários Treinados',
-      value: trainings.length,
-      icon: <Icon name="users" size={24} />,
-      trend: '+8 este mês',
-      trendType: 'up',
-    },
-    {
-      label: 'Certificados Válidos',
-      value: trainings.filter(t => t.status === 'valido').length,
-      icon: <Icon name="check" size={24} />,
-      trend: '87.5%',
-      trendType: '',
-      type: 'success',
-    },
-    {
-      label: 'Vencendo em Breve',
-      value: trainings.filter(t => t.status === 'vencendo').length,
-      icon: <Icon name="clock" size={24} />,
-      trend: 'Próximos 30 dias',
-      trendType: 'down',
-      type: 'warning',
-    },
-    {
-      label: 'Agendados',
-      value: scheduledTrainings.length,
-      icon: <Icon name="calendar" size={24} />,
-      trend: 'Próxima semana',
-      trendType: '',
-    },
-  ];
+  function mudarFiltro(event) {
+    const valor = event.target.value;
+    setParams((anteriores) => {
+      const novos = new URLSearchParams(anteriores);
+      if (valor) novos.set('status', valor);
+      else novos.delete('status');
+      return novos;
+    });
+  }
 
-  const filteredTrainings = filterStatus === 'all'
-    ? trainings
-    : trainings.filter(t => t.status === filterStatus);
+  function abrirFormulario() {
+    setErroForm('');
+    setForm(FORM_VAZIO);
+  }
 
-  const getAvatarClass = (status) => {
-    if (status === 'valido') return 'avatar-blue';
-    if (status === 'vencendo') return 'avatar-orange';
-    return 'avatar-red';
-  };
+  async function salvar(event) {
+    event.preventDefault();
+    if (salvando) return;
+    setErroForm('');
+    const dados = Object.fromEntries(Object.entries(form).map(([chave, valor]) => [chave, valor.trim()]));
+    if (Object.values(dados).some((valor) => !valor)) {
+      setErroForm('Preencha todos os campos.');
+      return;
+    }
+    if (dados.validade < dados.dataConclusao) {
+      setErroForm('A validade precisa ser igual ou posterior à data de conclusão.');
+      return;
+    }
+    setSalvando(true);
+    try {
+      await createTraining(dados);
+      setForm(null);
+      setParams({});
+      toast.success('Treinamento cadastrado.');
+    } catch {
+      setErroForm('Não foi possível salvar o treinamento. Tente novamente.');
+    } finally {
+      setSalvando(false);
+    }
+  }
 
-  const getBadgeClass = (status) => {
-    if (status === 'valido') return 'badge-success';
-    if (status === 'vencendo') return 'badge-warning';
-    return 'badge-danger';
-  };
-
-  const getStatusLabel = (status) => {
-    if (status === 'valido') return (
-      <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-        <Icon name="check" size={14} strokeWidth={3} />
-        Válido
-      </span>
-    );
-    if (status === 'vencendo') return (
-      <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-        <Icon name="clock" size={14} />
-        Vence em breve
-      </span>
-    );
-    return (
-      <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-        <Icon name="x" size={14} strokeWidth={3} />
-        Vencido
-      </span>
-    );
-  };
-
-  const handleDelete = (id) => setConfirm({ open: true, id });
-
-  const handleConfirmDelete = async () => {
-    const id = confirm.id;
-    setConfirm({ open: false, id: null });
+  async function excluir() {
+    const id = treinamentoExcluir.id;
+    setTreinamentoExcluir(null);
     try {
       await deleteTraining(id);
       toast.success('Treinamento excluído.');
     } catch {
-      toast.error('Erro ao excluir. Tente novamente.');
+      toast.error('Não foi possível excluir o treinamento.');
     }
-  };
-
-  if (loading) return <AppLayout className="page-treinamento"><PageSkeleton /></AppLayout>;
-  if (error) return <AppLayout className="page-treinamento"><p className="page-error">Erro ao carregar dados: {error}</p></AppLayout>;
+  }
 
   return (
     <AppLayout className="page-treinamento">
-      {/* Page Header */}
       <div className="page-header">
         <div>
-          <h2>Treinamentos NR-33</h2>
-          <p>Gerencie capacitações para trabalho em espaços confinados</p>
+          <h2>Treinamentos</h2>
+          <p>Registre capacitações concluídas e acompanhe a validade de cada uma.</p>
         </div>
-        <div className="header-actions">
-          <select className="filter-select" value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)}>
-            <option value="all">Todos os Status</option>
-            <option value="valido">Válidos</option>
-            <option value="vencendo">Vencendo (30 dias)</option>
-            <option value="vencido">Vencidos</option>
-          </select>
-          <button className="btn-primary">
-            + Novo Treinamento
-          </button>
-        </div>
+        <button type="button" className="btn-primary" onClick={abrirFormulario} disabled={loading || Boolean(error) || Boolean(form)}>
+          <Icon name="plus" size={17} /> Novo treinamento
+        </button>
       </div>
 
-      {/* Alert Banner */}
-      <div className="alert-banner">
-        <div className="alert-icon-wrapper">
-          <Icon name="alert-triangle" size={24} />
-        </div>
-        <div className="alert-content">
-          <strong>5 treinamentos vencerão nos próximos 30 dias</strong>
-          <p>Agende reciclagens para manter a conformidade</p>
-        </div>
-        <button className="btn-alert">Ver Detalhes</button>
-      </div>
+      {form && (
+        <form className="treinamento-form" onSubmit={salvar}>
+          <h3>Novo treinamento</h3>
+          <div className="treinamento-campos">
+            {CAMPOS.map(([chave, rotulo, tipo]) => (
+              <div key={chave}>
+                <label htmlFor={chave}>{rotulo}</label>
+                <input id={chave} type={tipo} value={form[chave]} required readOnly={salvando}
+                  maxLength={tipo === 'text' ? 255 : undefined}
+                  min={chave === 'validade' && form.dataConclusao ? form.dataConclusao : undefined}
+                  onChange={(event) => setForm({ ...form, [chave]: event.target.value })} />
+              </div>
+            ))}
+          </div>
+          {erroForm && <p role="alert">{erroForm}</p>}
+          <div className="header-actions">
+            <button type="button" className="btn-secondary" disabled={salvando} onClick={() => setForm(null)}>Cancelar</button>
+            <button type="submit" className="btn-primary" disabled={salvando}>{salvando ? 'Salvando…' : 'Cadastrar treinamento'}</button>
+          </div>
+        </form>
+      )}
 
-      {/* Summary Cards */}
-      <div className="summary-grid">
-        {stats.map((stat, idx) => (
-          <div key={idx} className={`summary-card ${stat.type ? `summary-card--${stat.type}` : ''}`}>
-            <div className="summary-icon">{stat.icon}</div>
-            <div className="summary-info">
-              <span className="summary-value">{stat.value}</span>
-              <span className="summary-label">{stat.label}</span>
-              <span className={`summary-trend ${stat.trendType ? `trend-${stat.trendType}` : ''}`}>
-                {stat.trend}
-              </span>
+      {loading ? <PageSkeleton /> : error ? (
+        <div>
+          <p className="page-error" role="alert">Não foi possível carregar os treinamentos.</p>
+          <button type="button" className="btn-secondary" onClick={refresh}>Tentar novamente</button>
+        </div>
+      ) : (
+        <section className="tabs-section" aria-labelledby="treinamentos-lista">
+          <div className="treinamento-filtro">
+            <h3 id="treinamentos-lista">Registros de treinamento</h3>
+            <div>
+              <label htmlFor="treinamento-status">Validade</label>
+              <select id="treinamento-status" className="filter-select" value={filtro} onChange={mudarFiltro}>
+                <option value="">Todos</option>
+                {Object.entries(STATUS).map(([id, item]) => <option key={id} value={id}>{item.filtro}</option>)}
+              </select>
             </div>
           </div>
-        ))}
-      </div>
-
-      {/* Tabs */}
-      <div className="tabs-section">
-        <div className="tabs-header">
-          <button
-            className={`tab-btn ${activeTab === 'employees' ? 'active' : ''}`}
-            onClick={() => setActiveTab('employees')}
-          >
-            Por Funcionário
-          </button>
-          <button
-            className={`tab-btn ${activeTab === 'courses' ? 'active' : ''}`}
-            onClick={() => setActiveTab('courses')}
-          >
-            Por Curso
-          </button>
-          <button
-            className={`tab-btn ${activeTab === 'schedule' ? 'active' : ''}`}
-            onClick={() => setActiveTab('schedule')}
-          >
-            Agenda
-          </button>
-        </div>
-
-        {/* Tab: Por Funcionário */}
-        <div className={`tab-content ${activeTab === 'employees' ? 'active' : ''}`} id="employees-tab">
-          <div className="table-container">
-            <table className="training-table">
-              <thead>
-                <tr>
-                  <th>Funcionário</th>
-                  <th>Curso NR-33</th>
-                  <th>Data Conclusão</th>
-                  <th>Validade</th>
-                  <th>Status</th>
-                  <th>Ações</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredTrainings.length === 0 ? (
-                  <tr><td colSpan="6">
-                    <EmptyState
-                      icon="file-text"
-                      title="Nenhum treinamento encontrado"
-                      message={filterStatus !== 'all' ? 'Nenhum resultado para o filtro selecionado.' : 'Cadastre o primeiro treinamento clicando em "+ Novo Treinamento".'}
-                    />
-                  </td></tr>
-                ) : filteredTrainings.map((t) => (
-                  <tr key={t.id}>
-                    <td>
-                      <div className="employee-cell">
-                        <div className={`avatar ${getAvatarClass(t.status)}`}>
-                          {t.iniciais}
-                        </div>
-                        <div>
-                          <strong>{t.funcionario}</strong>
-                          <span>{t.cargo}</span>
-                        </div>
-                      </div>
-                    </td>
-                    <td>{t.curso}</td>
-                    <td>{t.dataConclusao}</td>
-                    <td>{t.validade}</td>
-                    <td>
-                      <span className={`badge ${getBadgeClass(t.status)}`}>
-                        {getStatusLabel(t.status)}
-                      </span>
-                    </td>
-                    <td>
-                      <div className="action-btns">
-                        <button className="btn-icon" title="Ver certificado">
-                          <Icon name="file-text" size={16} />
-                        </button>
-                        <button className="btn-icon btn-icon-warning" title="Agendar reciclagem">
-                          <Icon name="calendar" size={16} />
-                        </button>
-                        <button
-                          className="btn-icon btn-icon-danger"
-                          title="Excluir"
-                          onClick={() => handleDelete(t.id)}
-                        >
-                          <Icon name="trash" size={16} />
-                        </button>
-                      </div>
-                    </td>
+          {treinamentos.length ? (
+            <div className="table-container">
+              <table className="training-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Funcionário</th><th scope="col">Curso</th><th scope="col">Conclusão</th>
+                    <th scope="col">Validade</th><th scope="col">Status</th><th scope="col">Ações</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+                </thead>
+                <tbody>
+                  {treinamentos.map((treinamento) => {
+                    const status = STATUS[treinamento.status];
+                    return (
+                      <tr key={treinamento.id}>
+                        <td><div className="employee-cell"><div>
+                          <strong>{treinamento.funcionarioNome}</strong><span>{treinamento.funcionarioCargo}</span>
+                        </div></div></td>
+                        <td>{treinamento.curso}</td>
+                        <td>{treinamento.dataConclusao || '—'}</td>
+                        <td>{treinamento.validade || '—'}</td>
+                        <td><span className={`badge badge-${status?.cor ?? 'warning'}`}>{status?.rotulo ?? 'Sem status'}</span></td>
+                        <td><button type="button" className="btn-icon btn-icon-danger"
+                          aria-label={`Excluir treinamento de ${treinamento.funcionarioNome}`}
+                          onClick={() => setTreinamentoExcluir(treinamento)}><Icon name="trash" size={16} /></button></td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <EmptyState icon="book-open" title={filtro ? 'Nenhum registro com esse status' : 'Nenhum treinamento cadastrado'}
+              message={filtro ? 'Selecione outro filtro para consultar os registros.' : 'Use Novo treinamento para registrar uma capacitação concluída.'} />
+          )}
+        </section>
+      )}
 
-        {/* Tab: Por Curso */}
-        <div className={`tab-content ${activeTab === 'courses' ? 'active' : ''}`}>
-          <div className="courses-grid">
-            {courses.map((course) => (
-              <div key={course.id} className="course-card">
-                <div className="course-header">
-                  <div className="course-icon">
-                    <Icon name="book-open" size={24} />
-                  </div>
-                  <div className="course-info">
-                    <h3>{course.nome}</h3>
-                    <p>{course.descricao}</p>
-                    <span className="course-duration">
-                      <Icon name="clock" size={14} />
-                      {course.cargaHoraria}
-                    </span>
-                  </div>
-                </div>
-                <div className="course-stats">
-                  <div className="stat-item">
-                    <span className="stat-value">{course.treinados}</span>
-                    <span className="stat-label">Total Treinados</span>
-                  </div>
-                  <div className="stat-item stat-success">
-                    <span className="stat-value">{course.validos}</span>
-                    <span className="stat-label">Válidos</span>
-                  </div>
-                  <div className="stat-item stat-warning">
-                    <span className="stat-value">{course.vencendo}</span>
-                    <span className="stat-label">Vencendo</span>
-                  </div>
-                  <div className="stat-item stat-danger">
-                    <span className="stat-value">{course.vencidos}</span>
-                    <span className="stat-label">Vencidos</span>
-                  </div>
-                </div>
-                <div className="course-actions">
-                  <button className="btn-secondary">Ver Detalhes</button>
-                  <button className="btn-primary-small">Agendar Turma</button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Tab: Agenda */}
-        <div className={`tab-content ${activeTab === 'schedule' ? 'active' : ''}`}>
-          <div className="schedule-list">
-            {scheduledTrainings.map((training) => (
-              <div key={training.id} className="schedule-card">
-                <div className="schedule-date">
-                  <div className="date-badge">
-                    <span className="date-day">{training.data.split('/')[0]}</span>
-                    <span className="date-month">DEZ</span>
-                  </div>
-                  <span className={`status-badge ${training.status === 'confirmado' ? 'status-confirmed' : 'status-open'}`}>
-                    {training.status === 'confirmado' ? 'Confirmado' : 'Inscrições Abertas'}
-                  </span>
-                </div>
-                <div className="schedule-info">
-                  <h3>{training.curso}</h3>
-                  <div className="schedule-details">
-                    <div className="detail-item">
-                      <Icon name="clock" size={16} />
-                      <span>{training.horario}</span>
-                    </div>
-                    <div className="detail-item">
-                      <Icon name="map-pin" size={16} />
-                      <span>{training.local}</span>
-                    </div>
-                    <div className="detail-item">
-                      <Icon name="user" size={16} />
-                      <span>{training.instrutor}</span>
-                    </div>
-                  </div>
-                </div>
-                <div className="schedule-capacity">
-                  <div className="capacity-bar">
-                    <div
-                      className="capacity-fill"
-                      style={{ width: `${(training.inscritos / training.vagas) * 100}%` }}
-                    ></div>
-                  </div>
-                  <span className="capacity-text">
-                    {training.inscritos} / {training.vagas} vagas preenchidas
-                  </span>
-                  <button className="btn-enroll">
-                    <Icon name="user-plus" size={16} />
-                    Inscrever Funcionário
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-      <ConfirmDialog
-        open={confirm.open}
-        title="Excluir treinamento"
-        message="Tem certeza que deseja excluir este registro de treinamento? Esta ação não pode ser desfeita."
-        confirmLabel="Excluir"
-        variant="danger"
-        onConfirm={handleConfirmDelete}
-        onCancel={() => setConfirm({ open: false, id: null })}
-      />
+      <ConfirmDialog open={Boolean(treinamentoExcluir)} title="Excluir treinamento"
+        message={treinamentoExcluir && `Excluir o registro de ${treinamentoExcluir.curso} para ${treinamentoExcluir.funcionarioNome}?`}
+        confirmLabel="Excluir" onConfirm={excluir} onCancel={() => setTreinamentoExcluir(null)} />
     </AppLayout>
   );
 };

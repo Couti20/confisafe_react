@@ -1712,3 +1712,30 @@
     max-width: 100%;
   }
 }
+.page-epis .main-content {
+  min-width: 0;
+}
+
+.epis-filtro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.epis-filtro label,
+.epis-link {
+  font-weight: 700;
+}
+
+.epis-link {
+  color: #155b4a;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.page-epis .table-container {
+  max-width: 100%;
+  overflow-x: auto;
+}

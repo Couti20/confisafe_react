@@ -3,6 +3,7 @@
 // ============================================================================
 import React, { useState } from 'react';
 import toast from 'react-hot-toast';
+import { useSearchParams } from 'react-router-dom';
 
 import AppLayout from '../components/Layout/AppLayout';
 import { Icon, Modal, StatCard, Pagination, ConfirmDialog, PageSkeleton, EmptyState } from '../components/ui';
@@ -10,102 +11,46 @@ import { useEmployees, useDebounce } from '../hooks';
 
 import '../styles/controle-acesso.css';
 
+const CAMPOS_EPI = [
+  ['epiCapacete', 'Capacete'], ['epiOculos', 'Óculos'],
+  ['epiLuvas', 'Luvas'], ['epiMascara', 'Máscara'],
+];
+const FUNCIONARIO_VAZIO = {
+  nome: '', cargo: '', area: '', nivelAcesso: 'Nível 2', status: 'ativo',
+  epiCapacete: false, epiOculos: false, epiLuvas: false, epiMascara: false,
+};
+
 const ControleAcesso = () => {
   // ==========================================================================
   // ESTADOS DO COMPONENTE
   // ==========================================================================
-  const [searchTerm, setSearchTerm] = useState('');
-  const [filterType, setFilterType] = useState('all');
+  const [params, setParams] = useSearchParams();
+  const [searchTerm, setSearchTerm] = useState(() => params.get('busca') ?? '');
+  const statusParam = params.get('status');
+  const filterType = ['ativo', 'bloqueado'].includes(statusParam) ? statusParam : 'all';
+  const [salvando, setSalvando] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [viewingEmployee, setViewingEmployee] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
-  const [formData, setFormData] = useState({
-    nome: '',
-    cargo: '',
-    area: '',
-    nivelAcesso: 'Nível 2',
-    status: 'ativo',
-  });
+  const [formData, setFormData] = useState(FUNCIONARIO_VAZIO);
   const [confirm, setConfirm] = useState({ open: false, title: '', message: '', onConfirm: null, variant: 'danger' });
   const [formErrors, setFormErrors] = useState({});
 
   // ==========================================================================
   // DADOS
   // ==========================================================================
-  const { employees, setEmployees, addEmployee, updateEmployee, deleteEmployee, toggleStatus, loading, error } = useEmployees();
+  const { employees, addEmployee, updateEmployee, deleteEmployee, toggleStatus, loading, error } = useEmployees();
   const debouncedSearch = useDebounce(searchTerm, 300);
 
-  const [securityAlerts, setSecurityAlerts] = useState([
-    {
-      id: 1,
-      icon: <Icon name="alert-triangle" size={20} />,
-      title: 'Tentativa de Acesso Não Autorizado',
-      desc: 'Usuário tentou acessar área restrita sem permissão adequada',
-      time: 'Há 15 minutos',
-      location: 'Portão Principal',
-      type: 'high',
-      resolved: false,
-    },
-    {
-      id: 2,
-      icon: <Icon name="clock" size={20} />,
-      title: 'Horário de Acesso Incomum',
-      desc: 'Acesso detectado fora do horário comercial estabelecido',
-      time: 'Há 2 horas',
-      location: 'Setor Administrativo',
-      type: 'medium',
-      resolved: false,
-    },
-    {
-      id: 3,
-      icon: <Icon name="info" size={20} />,
-      title: 'Credencial Próxima do Vencimento',
-      desc: '3 credenciais de acesso expiram nos próximos 7 dias',
-      time: 'Hoje',
-      location: 'Sistema Principal',
-      type: 'info',
-      resolved: false,
-    },
-  ]);
-
-  // ==========================================================================
-  // CARDS DE ESTATÍSTICAS
-  // ==========================================================================
   const stats = [
-    {
-      label: 'Usuários Ativos',
-      value: employees.filter((e) => e.status === 'ativo').length,
-      icon: <Icon name="users" size={24} />,
-      trend: '+5%',
-      trendType: 'up',
-      color: 'blue',
-    },
-    {
-      label: 'Acessos Hoje',
-      value: 42,
-      icon: <Icon name="login" size={24} />,
-      trend: '0%',
-      trendType: 'neutral',
-      color: 'green',
-    },
-    {
-      label: 'Tentativas Bloqueadas',
-      value: 3,
-      icon: <Icon name="shield" size={24} />,
-      trend: '+50%',
-      trendType: 'down',
-      color: 'orange',
-    },
-    {
-      label: 'Conformidade',
-      value: '98%',
-      icon: <Icon name="check" size={24} />,
-      trend: '+2%',
-      trendType: 'up',
-      color: 'success',
-    },
+    { label: 'Funcionários cadastrados', value: employees.length,
+      icon: <Icon name="users" size={24} />, color: 'blue' },
+    { label: 'Funcionários ativos', value: employees.filter((e) => e.status === 'ativo').length,
+      icon: <Icon name="check" size={24} />, color: 'success' },
+    { label: 'Funcionários bloqueados', value: employees.filter((e) => e.status === 'bloqueado').length,
+      icon: <Icon name="lock" size={24} />, color: 'orange' },
   ];
 
   // ==========================================================================
@@ -124,7 +69,8 @@ const ControleAcesso = () => {
   });
 
   const totalPages = Math.ceil(filteredEmployees.length / itemsPerPage);
-  const startIndex = (currentPage - 1) * itemsPerPage;
+  const paginaVisivel = Math.min(currentPage, Math.max(1, totalPages));
+  const startIndex = (paginaVisivel - 1) * itemsPerPage;
   const paginatedEmployees = filteredEmployees.slice(startIndex, startIndex + itemsPerPage);
 
   // ==========================================================================
@@ -142,29 +88,16 @@ const ControleAcesso = () => {
       .toUpperCase()
       .substring(0, 2);
 
-  const getTimestamp = () => {
-    const now = new Date();
-    return `${now.toLocaleDateString('pt-BR')} ${now.toLocaleTimeString('pt-BR', {
-      hour: '2-digit',
-      minute: '2-digit',
-    })}`;
+  const setFilterType = (status) => {
+    setCurrentPage(1);
+    setParams((anteriores) => {
+      const novos = new URLSearchParams(anteriores);
+      if (status === 'all') novos.delete('status');
+      else novos.set('status', status);
+      return novos;
+    });
   };
 
-  const getChanges = (oldData, newData) => {
-    const changes = [];
-    if (oldData.nome !== newData.nome) changes.push(`Nome: ${oldData.nome} → ${newData.nome}`);
-    if (oldData.cargo !== newData.cargo) changes.push(`Cargo: ${oldData.cargo} → ${newData.cargo}`);
-    if (oldData.area !== newData.area) changes.push(`Área: ${oldData.area} → ${newData.area}`);
-    if (oldData.nivelAcesso !== newData.nivelAcesso)
-      changes.push(`Nível: ${oldData.nivelAcesso} → ${newData.nivelAcesso}`);
-    if (oldData.status !== newData.status)
-      changes.push(`Status: ${oldData.status} → ${newData.status}`);
-    return changes;
-  };
-
-  // ==========================================================================
-  // HANDLERS
-  // ==========================================================================
   const closeConfirm = () => setConfirm({ open: false, title: '', message: '', onConfirm: null, variant: 'danger' });
 
   const handleDelete = (id) => {
@@ -205,14 +138,6 @@ const ControleAcesso = () => {
     });
   };
 
-  const handleResolveAlert = (alertId) => {
-    setSecurityAlerts(
-      securityAlerts.map((alert) =>
-        alert.id === alertId ? { ...alert, resolved: true } : alert
-      )
-    );
-  };
-
   const handleViewDetails = (employee) => {
     setViewingEmployee(employee);
     setShowDetailsModal(true);
@@ -227,10 +152,14 @@ const ControleAcesso = () => {
         area: employee.area,
         nivelAcesso: employee.nivelAcesso,
         status: employee.status,
+        epiCapacete: Boolean(employee.epiCapacete),
+        epiOculos: Boolean(employee.epiOculos),
+        epiLuvas: Boolean(employee.epiLuvas),
+        epiMascara: Boolean(employee.epiMascara),
       });
     } else {
       setEditingId(null);
-      setFormData({ nome: '', cargo: '', area: '', nivelAcesso: 'Nível 2', status: 'ativo' });
+      setFormData(FUNCIONARIO_VAZIO);
     }
     setShowModal(true);
   };
@@ -238,7 +167,7 @@ const ControleAcesso = () => {
   const handleCloseModal = () => {
     setShowModal(false);
     setEditingId(null);
-    setFormData({ nome: '', cargo: '', area: '', nivelAcesso: 'Nível 2', status: 'ativo' });
+    setFormData(FUNCIONARIO_VAZIO);
     setFormErrors({});
   };
 
@@ -267,13 +196,14 @@ const ControleAcesso = () => {
   };
 
   const handleSaveEmployee = async () => {
-    if (!validateForm()) return;
+    if (salvando || !validateForm()) return;
+    setSalvando(true);
 
     const req = {
-      nome: formData.nome,
-      cargo: formData.cargo,
-      area: formData.area,
-      nivelAcesso: formData.nivelAcesso,
+      ...formData,
+      nome: formData.nome.trim(),
+      cargo: formData.cargo.trim(),
+      area: formData.area.trim(),
       status: formData.status ? formData.status.toUpperCase() : 'ATIVO',
     };
 
@@ -289,10 +219,10 @@ const ControleAcesso = () => {
       handleCloseModal();
     } catch {
       toast.error('Erro ao salvar. Tente novamente.', { id: toastId });
+    } finally {
+      setSalvando(false);
     }
   };
-
-  const alertsNaoResolvidos = securityAlerts.filter((a) => !a.resolved).length;
 
   // ==========================================================================
   // RENDER
@@ -307,14 +237,10 @@ const ControleAcesso = () => {
         <div className="header-info">
           <h1 className="page-title">Controle de Acesso</h1>
           <p className="page-subtitle">
-            Gerencie e monitore os acessos aos sistemas e áreas restritas
+            Cadastre funcionários, confira seus EPIs e gerencie permissões de acesso.
           </p>
         </div>
         <div className="header-actions">
-          <button className="btn btn-secondary">
-            <Icon name="download" size={18} />
-            Exportar
-          </button>
           <button className="btn btn-primary" onClick={() => handleOpenModal(null)}>
             <Icon name="plus" size={18} />
             Adicionar Funcionário
@@ -336,9 +262,10 @@ const ControleAcesso = () => {
           <input
             type="text"
             className="search-input"
+            aria-label="Buscar funcionários por nome, cargo ou área"
             placeholder="Buscar por nome, cargo ou área..."
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
           />
         </div>
         <div className="filter-group">
@@ -453,7 +380,7 @@ const ControleAcesso = () => {
                       <EmptyState
                         icon="users"
                         title="Nenhum funcionário encontrado"
-                        message={searchTerm || filterType !== 'all' ? 'Tente ajustar os filtros de busca.' : 'Cadastre o primeiro funcionário clicando em "+ Novo Acesso".'}
+                        message={searchTerm || filterType !== 'all' ? 'Tente ajustar os filtros de busca.' : 'Cadastre o primeiro funcionário clicando em "Adicionar Funcionário".'}
                       />
                     </td>
                   </tr>
@@ -463,63 +390,10 @@ const ControleAcesso = () => {
           </div>
 
           <Pagination
-            currentPage={currentPage}
+            currentPage={paginaVisivel}
             totalPages={totalPages}
             onPageChange={handlePageChange}
           />
-        </div>
-      </div>
-
-      {/* Alertas de segurança */}
-      <div className="card">
-        <div className="card-header">
-          <h2 className="card-title">Alertas de Segurança</h2>
-          {alertsNaoResolvidos > 0 && (
-            <span className="alert-badge">{alertsNaoResolvidos} novo(s)</span>
-          )}
-        </div>
-        <div className="card-body">
-          <div className="alerts-container">
-            {securityAlerts.map((alert) => (
-              <div
-                key={alert.id}
-                className={`alert-item alert-${alert.type} ${alert.resolved ? 'alert-resolved' : ''}`}
-              >
-                <div className="alert-icon-wrapper">
-                  <span className="alert-emoji">{alert.icon}</span>
-                </div>
-                <div className="alert-content">
-                  <h4 className="alert-title">{alert.title}</h4>
-                  <p className="alert-description">{alert.desc}</p>
-                  <div className="alert-metadata">
-                    <span className="metadata-item">
-                      <Icon name="clock" size={14} />
-                      {alert.time}
-                    </span>
-                    <span className="metadata-divider">•</span>
-                    <span className="metadata-item">
-                      <Icon name="map-pin" size={14} />
-                      {alert.location}
-                    </span>
-                  </div>
-                </div>
-                <button
-                  className={`alert-action-btn ${alert.resolved ? 'resolved' : ''}`}
-                  onClick={() => handleResolveAlert(alert.id)}
-                  disabled={alert.resolved}
-                >
-                  {alert.resolved ? (
-                    <>
-                      <Icon name="check" size={16} />
-                      Resolvido
-                    </>
-                  ) : (
-                    'Resolver'
-                  )}
-                </button>
-              </div>
-            ))}
-          </div>
         </div>
       </div>
 
@@ -529,27 +403,28 @@ const ControleAcesso = () => {
           panelClassName="modal-edit"
           title={editingId ? 'Editar Funcionário' : 'Adicionar Funcionário'}
           subtitle={editingId ? 'Atualize as informações' : 'Preencha os dados do novo funcionário'}
-          onClose={handleCloseModal}
+          onClose={() => { if (!salvando) handleCloseModal(); }}
           footer={
             <>
-              <button className="btn btn-secondary" onClick={handleCloseModal}>
+              <button className="btn btn-secondary" onClick={handleCloseModal} disabled={salvando}>
                 Cancelar
               </button>
-              <button className="btn btn-primary" onClick={handleSaveEmployee}>
+              <button className="btn btn-primary" onClick={handleSaveEmployee} disabled={salvando}>
                 <Icon name="check" size={16} />
-                {editingId ? 'Atualizar' : 'Adicionar'}
+                {salvando ? 'Salvando…' : editingId ? 'Atualizar' : 'Adicionar'}
               </button>
             </>
           }
         >
           <div className="form-row">
             <div className="form-group">
-              <label className="form-label">
+              <label className="form-label" htmlFor="acesso-nome">
                 Nome Completo <span className="required">*</span>
               </label>
               <input
                 type="text"
                 className={`form-input ${formErrors.nome ? 'form-input--error' : ''}`}
+                id="acesso-nome"
                 value={formData.nome}
                 onChange={(e) => handleFieldChange('nome', e.target.value)}
                 placeholder="Ex: João Silva"
@@ -559,12 +434,13 @@ const ControleAcesso = () => {
           </div>
           <div className="form-row">
             <div className="form-group">
-              <label className="form-label">
+              <label className="form-label" htmlFor="acesso-cargo">
                 Cargo <span className="required">*</span>
               </label>
               <input
                 type="text"
                 className={`form-input ${formErrors.cargo ? 'form-input--error' : ''}`}
+                id="acesso-cargo"
                 value={formData.cargo}
                 onChange={(e) => handleFieldChange('cargo', e.target.value)}
                 placeholder="Ex: Operador de Máquinas"
@@ -572,12 +448,13 @@ const ControleAcesso = () => {
               {formErrors.cargo && <span className="form-error">{formErrors.cargo}</span>}
             </div>
             <div className="form-group">
-              <label className="form-label">
+              <label className="form-label" htmlFor="acesso-area">
                 Área/Departamento <span className="required">*</span>
               </label>
               <input
                 type="text"
                 className={`form-input ${formErrors.area ? 'form-input--error' : ''}`}
+                id="acesso-area"
                 value={formData.area}
                 onChange={(e) => handleFieldChange('area', e.target.value)}
                 placeholder="Ex: Setor de Produção"
@@ -611,6 +488,16 @@ const ControleAcesso = () => {
               </select>
             </div>
           </div>
+          <fieldset className="acesso-epis-form">
+            <legend>EPIs conferidos</legend>
+            {CAMPOS_EPI.map(([campo, rotulo]) => (
+              <label key={campo}>
+                <input type="checkbox" checked={formData[campo]} disabled={salvando}
+                  onChange={(event) => setFormData((dados) => ({ ...dados, [campo]: event.target.checked }))} />
+                {rotulo}
+              </label>
+            ))}
+          </fieldset>
         </Modal>
       )}
 
