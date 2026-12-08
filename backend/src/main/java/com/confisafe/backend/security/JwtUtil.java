@@ -34,6 +34,7 @@ public class JwtUtil {
                 .subject(conta.id().toString())
                 .claim("tipo", conta.tipo().name())
                 .claim("email", conta.email())
+                .claim("versao", conta.versaoSessao())
                 .issuedAt(new Date())
                 .expiration(new Date(System.currentTimeMillis() + expiration))
                 .signWith(signingKey)
@@ -46,12 +47,13 @@ public class JwtUtil {
             long id = Long.parseLong(claims.getSubject());
             String tipo = claims.get("tipo", String.class);
             String email = claims.get("email", String.class);
+            Long versao = claims.get("versao", Long.class);
             if (id <= 0 || tipo == null || email == null || email.isBlank()
                     || claims.getExpiration() == null) {
                 return Optional.empty();
             }
 
-            return Optional.of(new ContaAutenticada(id, ContaAutenticada.Tipo.valueOf(tipo), email));
+            return Optional.of(new ContaAutenticada(id, ContaAutenticada.Tipo.valueOf(tipo), email, versao == null ? 0 : versao));
         } catch (JwtException | IllegalArgumentException e) {
             return Optional.empty();
         }

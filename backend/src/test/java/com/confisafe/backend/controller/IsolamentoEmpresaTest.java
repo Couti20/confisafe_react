@@ -9,19 +9,28 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.RequestBuilder;
 
 import java.util.Map;
 import java.util.UUID;
+import java.time.Instant;
+import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.timeout;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -37,7 +46,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.H2Dialect",
         "spring.jpa.hibernate.ddl-auto=create-drop",
         "spring.jpa.show-sql=false",
-        "jwt.secret=confisafe-isolamento-test-key-only-do-not-use-in-production"
+        "jwt.secret=confisafe-isolamento-test-key-only-do-not-use-in-production",
+        "confisafe.recuperacao.remetente=suporte@example.com",
+        "confisafe.recuperacao.url=https://confisafe.example.com/redefinir-senha",
+        "spring.mail.host=mail.example.com"
 })
 @AutoConfigureMockMvc
 class IsolamentoEmpresaTest {
@@ -54,6 +66,7 @@ class IsolamentoEmpresaTest {
     @Autowired private UsuarioRepository usuarios;
     @Autowired private EpiRepository epis;
     @Autowired private PasswordEncoder passwordEncoder;
+    @MockBean private JavaMailSender remetente;
 
     private String emailEmpresaA;
     private String tokenA;
@@ -174,6 +187,98 @@ class IsolamentoEmpresaTest {
         usuario.setEmpresa(null);
         usuarios.save(usuario);
         mvc.perform(get(EPIS).header(HttpHeaders.AUTHORIZATION, tokenUsuario)).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void camerasPersistemNaEmpresaERejeitamCredenciaisNaUrl() throws Exception {
+        Map<String, String> camera = Map.of("nome", "Câmera A", "setor", "Entrada", "protocolo", "rtsp",
+                "endereco", "[2001:db8::1]/stream", "porta", "8554");
+        long id = criar("/api/cameras", tokenA, camera);
+        mvc.perform(get("/api/cameras").header(HttpHeaders.AUTHORIZATION, tokenA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].endereco").value("rtsp://[2001:db8::1]:8554/stream"))
+                .andExpect(jsonPath("$[0].empresa").doesNotExist());
+        mvc.perform(get("/api/cameras").header(HttpHeaders.AUTHORIZATION, tokenB))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+
+        mvc.perform(put("/api/cameras/" + id).header(HttpHeaders.AUTHORIZATION, tokenB)
+                    .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(camera)))
+                .andExpect(status().isNotFound());
+        mvc.perform(delete("/api/cameras/" + id).header(HttpHeaders.AUTHORIZATION, tokenB))
+                .andExpect(status().isNotFound());
+        for (String endereco : new String[] {"rtsp://usuario:senha@camera.example.com", "https://camera.example.com/?chave=valor"}) {
+            mvc.perform(post("/api/cameras").header(HttpHeaders.AUTHORIZATION, tokenA)
+                        .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of(
+                                "nome", "Câmera", "setor", "Entrada", "protocolo", "rtsp", "endereco", endereco))))
+                    .andExpect(status().isBadRequest());
+        }
+        mvc.perform(put("/api/cameras/" + id).header(HttpHeaders.AUTHORIZATION, tokenA)
+                    .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(camera)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(id));
+        mvc.perform(delete("/api/cameras/" + id).header(HttpHeaders.AUTHORIZATION, tokenA))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void recuperacaoUsaLinkDeUsoUnicoEEncerraSessoesAnteriores() throws Exception {
+        var captor = ArgumentCaptor.forClass(SimpleMailMessage.class);
+        mvc.perform(get("/api/auth/recuperacao/status"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.disponivel").value(true));
+
+        solicitarLink("desconhecido@example.com");
+        solicitarLink(emailEmpresaA);
+        verify(remetente, timeout(5000)).send(captor.capture());
+        SimpleMailMessage mensagem = captor.getValue();
+        assertThat(mensagem.getTo()).containsExactly(emailEmpresaA);
+        var link = Pattern.compile("https://confisafe[.]example[.]com/redefinir-senha#token=([A-Za-z0-9_-]{43})")
+                .matcher(mensagem.getText());
+        assertThat(link.find()).isTrue();
+        String token = link.group(1);
+
+        var empresa = empresas.findByEmailCorporativo(emailEmpresaA).orElseThrow();
+        assertThat(empresa.getHashRecuperacao()).matches("[a-f0-9]{64}").isNotEqualTo(token);
+        assertThat(empresa.getRecuperacaoExpiraEm()).isAfter(Instant.now());
+
+        confirmarNovaSenha(token, 204);
+        confirmarNovaSenha(token, 400);
+        mvc.perform(get("/api/auth/validate").header(HttpHeaders.AUTHORIZATION, tokenA))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/auth/validate").header(HttpHeaders.AUTHORIZATION, tokenB))
+                .andExpect(status().isOk());
+        entrar(emailEmpresaA, "NovaSenha123");
+        verify(remetente, timeout(5000)).send(argThat((SimpleMailMessage mail) ->
+                "Senha do ConfiSafe alterada".equals(mail.getSubject())));
+    }
+
+    @Test
+    void linkExpiradoPreservaSenhaESessao() throws Exception {
+        var captor = ArgumentCaptor.forClass(SimpleMailMessage.class);
+        solicitarLink(emailEmpresaA);
+        verify(remetente, timeout(5000)).send(captor.capture());
+        var link = Pattern.compile("#token=([A-Za-z0-9_-]{43})").matcher(captor.getValue().getText());
+        assertThat(link.find()).isTrue();
+
+        var empresa = empresas.findByEmailCorporativo(emailEmpresaA).orElseThrow();
+        empresa.setRecuperacaoExpiraEm(Instant.now().minusSeconds(5));
+        empresas.save(empresa);
+
+        confirmarNovaSenha(link.group(1), 400);
+        entrar(emailEmpresaA, SENHA_EMPRESA);
+        mvc.perform(get("/api/auth/validate").header(HttpHeaders.AUTHORIZATION, tokenA))
+                .andExpect(status().isOk());
+    }
+
+    private void solicitarLink(String email) throws Exception {
+        mvc.perform(post("/api/auth/recuperacao/solicitar").contentType(MediaType.APPLICATION_JSON)
+                    .content(json.writeValueAsString(Map.of("email", email))))
+                .andExpect(status().isAccepted());
+    }
+
+    private void confirmarNovaSenha(String token, int statusEsperado) throws Exception {
+        mvc.perform(post("/api/auth/recuperacao/confirmar").contentType(MediaType.APPLICATION_JSON)
+                    .content(json.writeValueAsString(Map.of("token", token, "novaSenha", "NovaSenha123"))))
+                .andExpect(status().is(statusEsperado));
     }
 
     private String cadastrarEmpresa() throws Exception {

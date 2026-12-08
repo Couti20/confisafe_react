@@ -22,7 +22,37 @@ No Windows, crie ou edite o `.env` e coloque a saída de `openssl rand -hex 32` 
 docker compose up --build
 ```
 
-A interface fica em [localhost:3000](http://localhost:3000). Para executar o Spring Boot diretamente, defina `JWT_SECRET` no ambiente do processo Java. Ao trocar a chave, os usuários precisam entrar novamente. A alteração de senha com sessão ativa fica em Configurações. Para recuperar uma conta sem acesso, procure a equipe responsável pela instalação.
+A interface fica em [localhost:3000](http://localhost:3000). Para executar o Spring Boot diretamente, defina `JWT_SECRET` no ambiente do processo Java. Ao trocar a chave, os usuários precisam entrar novamente. A alteração de senha com sessão ativa fica em Configurações. A recuperação por e-mail depende da configuração SMTP descrita abaixo.
+
+---
+
+## Recuperação por e-mail
+
+Adicione as variáveis a seguir ao `.env` da instalação Docker, usando a conta e o remetente autorizados pelo seu provedor SMTP. Troque o domínio de exemplo pelo domínio do frontend.
+
+```dotenv
+CONFISAFE_RECUPERACAO_URL=https://confisafe.example.com/redefinir-senha
+CONFISAFE_RECUPERACAO_REMETENTE=suporte@confisafe.example.com
+SPRING_MAIL_HOST=smtp.example.com
+SPRING_MAIL_PORT=587
+SPRING_MAIL_USERNAME=
+SPRING_MAIL_PASSWORD=
+SMTP_AUTH=true
+SMTP_STARTTLS=true
+SMTP_SSL=false
+```
+
+Se o frontend e a API usarem endereços diferentes em produção, defina `REACT_APP_API_URL` com a URL HTTPS da API incluindo `/api` e `CONFISAFE_CORS_ORIGINS` com a origem do frontend.
+
+Para porta 465 com TLS implícito, use `SMTP_SSL=true` e `SMTP_STARTTLS=false`. Se executar o Spring fora do Docker, configure `spring.mail.properties.mail.smtp.auth`, `spring.mail.properties.mail.smtp.starttls.enable`, `spring.mail.properties.mail.smtp.starttls.required` e `spring.mail.properties.mail.smtp.ssl.enable` conforme o provedor.
+
+Com SMTP configurado, a página **Esqueci minha senha** permite solicitar um link de uso único com validade de 20 minutos. A troca de senha encerra as sessões anteriores. Para testar localmente, a URL pode usar `http://localhost:3000/redefinir-senha`.
+
+## Cadastro de câmeras
+
+A Central de Monitoramento salva no MySQL somente as configurações da empresa vinculada à conta. Aceita endereços RTSP, HTTP e HTTPS sem credenciais nem parâmetros na URL. Cadastro, edição e exclusão já estão disponíveis. Conexão ao vídeo, detecção e alertas dependem da integração com o serviço de monitoramento.
+
+Os cadastros antigos feitos apenas no navegador precisam ser refeitos na empresa correspondente. A chave antiga `confisafe_cameras` fica no perfil local do navegador e pode conter credenciais. Após conferir e recadastrar os endereços válidos, remova a chave antiga no armazenamento local daquele navegador.
 
 ---
 

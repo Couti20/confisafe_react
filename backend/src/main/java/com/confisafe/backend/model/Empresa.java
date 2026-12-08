@@ -3,6 +3,7 @@ package com.confisafe.backend.model;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import lombok.Data;
+import org.hibernate.annotations.DynamicUpdate;
 import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
 import org.hibernate.annotations.CreationTimestamp;
@@ -11,11 +12,12 @@ import org.hibernate.annotations.UpdateTimestamp;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "empresas")
+@Table(name = "empresas", indexes = @Index(name = "idx_empresas_hash_recuperacao", columnList = "hash_recuperacao", unique = true))
 @Data
+@DynamicUpdate
 @NoArgsConstructor
 @AllArgsConstructor
-public class Empresa {
+public class Empresa extends ContaComSenha {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

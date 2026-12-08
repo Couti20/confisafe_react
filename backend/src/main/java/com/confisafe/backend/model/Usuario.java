@@ -4,17 +4,20 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import lombok.Data;
+import org.hibernate.annotations.DynamicUpdate;
 import lombok.EqualsAndHashCode;
 import lombok.ToString;
 import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
 
 @Entity
-@Table(name = "usuarios", indexes = @Index(name = "idx_usuarios_empresa", columnList = "empresa_id"))
+@Table(name = "usuarios", indexes = {@Index(name = "idx_usuarios_empresa", columnList = "empresa_id"),
+        @Index(name = "idx_usuarios_hash_recuperacao", columnList = "hash_recuperacao", unique = true)})
 @Data
+@DynamicUpdate
 @NoArgsConstructor
 @AllArgsConstructor
-public class Usuario {
+public class Usuario extends ContaComSenha {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

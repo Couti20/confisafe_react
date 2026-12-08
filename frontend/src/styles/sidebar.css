@@ -129,3 +129,13 @@
 .menu-toggle.open span:nth-child(3) {
   transform: translateY(-8px) rotate(-45deg);
 }
+
+.sidebar-nav .nav-link--mobile {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .sidebar-nav .nav-link--mobile {
+    display: flex;
+  }
+}

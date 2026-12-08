@@ -124,8 +124,9 @@ const Configuracoes = () => {
     const toastId = toast.loading('Alterando senha...');
     try {
       await changePassword({ senhaAtual: senhaForm.currentPassword, novaSenha: senhaForm.newPassword });
-      toast.success('Senha alterada com sucesso!', { id: toastId });
-      setSenhaForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
+      toast.success('Senha alterada. Entre com a nova senha.', { id: toastId });
+      sessionStorage.clear();
+      navigate('/login', { replace: true });
     } catch (err) {
       const msg = err?.response?.data?.erro || 'Erro ao alterar senha. Tente novamente.';
       toast.error(msg, { id: toastId });

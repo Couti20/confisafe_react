@@ -4,10 +4,12 @@ import com.confisafe.backend.config.SecurityConfig;
 import com.confisafe.backend.dto.LoginRequest;
 import com.confisafe.backend.dto.LoginResponse;
 import com.confisafe.backend.security.ContaAutenticada;
+import com.confisafe.backend.security.ContaAtual;
 import com.confisafe.backend.security.JwtAuthenticationFilter;
 import com.confisafe.backend.security.JwtUtil;
 import com.confisafe.backend.service.AuthService;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -38,6 +40,14 @@ class AuthSecurityTest {
     @MockBean
     private AuthService authService;
 
+    @MockBean
+    private ContaAtual contaAtual;
+
+    @BeforeEach
+    void habilitarSessaoDeTeste() {
+        when(contaAtual.sessaoAtiva(any(ContaAutenticada.class))).thenReturn(true);
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"/api/auth/verificar-email", "/api/auth/redefinir-senha-direta"})
     void rotasAntigasDeRecuperacaoNaoEstaoDisponiveis(String path) throws Exception {
@@ -45,7 +55,7 @@ class AuthSecurityTest {
                 .andExpect(status().isUnauthorized());
 
         mvc.perform(post(path)
-                    .header("Authorization", "Bearer " + jwtUtil.generateToken(new ContaAutenticada(1L, ContaAutenticada.Tipo.EMPRESA, "conta@example.com")))
+                    .header("Authorization", "Bearer " + jwtUtil.generateToken(new ContaAutenticada(1L, ContaAutenticada.Tipo.EMPRESA, "conta@example.com", 0)))
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("{}"))
                 .andExpect(status().isNotFound());
@@ -71,7 +81,7 @@ class AuthSecurityTest {
     void validacaoExigeSessao() throws Exception {
         mvc.perform(get("/api/auth/validate")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/auth/validate")
-                    .header("Authorization", "Bearer " + jwtUtil.generateToken(new ContaAutenticada(1L, ContaAutenticada.Tipo.EMPRESA, "conta@example.com"))))
+                    .header("Authorization", "Bearer " + jwtUtil.generateToken(new ContaAutenticada(1L, ContaAutenticada.Tipo.EMPRESA, "conta@example.com", 0))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.valido").value(true))
                 .andExpect(jsonPath("$.email").value("conta@example.com"));
