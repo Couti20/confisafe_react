@@ -1,58 +1,57 @@
 import { useState, useCallback, useEffect } from 'react';
 import api from '../services/api';
 
-export function useEmployees() {
-  const [employees, setEmployees] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+const VAZIO = { registros: [], totalRegistros: 0, totalPaginas: 0 };
 
-  const fetch = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await api.get('/funcionarios');
-      setEmployees(res.data);
-    } catch (e) {
-      setError(e.message);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+export function useEmployees({ busca = '', status = '', setor = '', pagina = 1,
+  habilitado = true, comEstatisticas = false } = {}) {
+  const [resposta, setResposta] = useState(null);
+  const [estatisticas, setEstatisticas] = useState(null);
+  const [revisao, setRevisao] = useState(0);
+  const chave = JSON.stringify([busca, status, setor, pagina, revisao]);
+  const atual = resposta?.chave === chave ? resposta : null;
+  const dados = atual?.dados ?? VAZIO;
 
-  useEffect(() => { fetch(); }, [fetch]);
+  useEffect(() => {
+    if (!habilitado) return;
+    const controller = new AbortController();
+    api.get('/funcionarios/pagina', { params: { busca, status, setor, pagina }, signal: controller.signal })
+      .then(({ data }) => {
+        if (!controller.signal.aborted) setResposta({ chave, dados: data });
+      })
+      .catch((erro) => {
+        if (!controller.signal.aborted) setResposta({ chave, erro });
+      });
+    return () => controller.abort();
+  }, [busca, status, setor, pagina, chave, habilitado]);
 
-  const addEmployee = useCallback(async (req) => {
-    const res = await api.post('/funcionarios', req);
-    setEmployees((prev) => [...prev, res.data]);
-    return res.data;
-  }, []);
+  useEffect(() => {
+    if (!comEstatisticas) return;
+    const controller = new AbortController();
+    api.get('/funcionarios/estatisticas', { signal: controller.signal })
+      .then(({ data }) => { if (!controller.signal.aborted) setEstatisticas(data); })
+      .catch(() => { if (!controller.signal.aborted) setEstatisticas(null); });
+    return () => controller.abort();
+  }, [comEstatisticas, revisao]);
 
-  const updateEmployee = useCallback(async (id, req) => {
-    const res = await api.put(`/funcionarios/${id}`, req);
-    setEmployees((prev) => prev.map((e) => (e.id === id ? res.data : e)));
-    return res.data;
-  }, []);
-
-  const deleteEmployee = useCallback(async (id) => {
-    await api.delete(`/funcionarios/${id}`);
-    setEmployees((prev) => prev.filter((e) => e.id !== id));
-  }, []);
-
-  const toggleStatus = useCallback(async (id) => {
-    const res = await api.patch(`/funcionarios/${id}/status`);
-    setEmployees((prev) => prev.map((e) => (e.id === id ? res.data : e)));
-    return res.data;
-  }, []);
+  const refresh = useCallback(() => setRevisao((valor) => valor + 1), []);
+  const registrarAlteracao = async (method, path, data) => {
+    const resposta = await api.request({ method, url: path, data });
+    refresh();
+    return resposta.data;
+  };
 
   return {
-    employees,
-    setEmployees,
-    loading,
-    error,
-    refresh: fetch,
-    addEmployee,
-    updateEmployee,
-    deleteEmployee,
-    toggleStatus,
+    employees: dados.registros,
+    total: dados.totalRegistros,
+    totalPages: atual?.dados?.totalPaginas ?? resposta?.dados?.totalPaginas ?? 0,
+    estatisticas,
+    loading: habilitado && !atual,
+    error: atual?.erro,
+    refresh,
+    addEmployee: (req) => registrarAlteracao('post', '/funcionarios', req),
+    updateEmployee: (id, req) => registrarAlteracao('put', `/funcionarios/${id}`, req),
+    deleteEmployee: (id) => registrarAlteracao('delete', `/funcionarios/${id}`),
+    toggleStatus: (id) => registrarAlteracao('patch', `/funcionarios/${id}/status`),
   };
 }

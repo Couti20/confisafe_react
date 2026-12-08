@@ -2,7 +2,6 @@ package com.confisafe.backend.service;
 
 import com.confisafe.backend.dto.EpiRequest;
 import com.confisafe.backend.model.Epi;
-import com.confisafe.backend.model.Funcionario;
 import com.confisafe.backend.repository.EpiRepository;
 import com.confisafe.backend.repository.FuncionarioRepository;
 import com.confisafe.backend.security.ContaAtual;
@@ -13,7 +12,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 @Service
 @Transactional
@@ -53,32 +51,23 @@ public class EpiService {
      * Agrega conformidade EPI por área com base nos dados dos funcionários.
      * Retorna lista de mapas prontos para serialização JSON.
      */
+    @Transactional(readOnly = true)
     public List<Map<String, Object>> listarAreas() {
-        List<Funcionario> funcionarios = funcionarioRepository.findAllByEmpresaId(contaAtual.empresaDaConta().getId());
-
-        Map<String, List<Funcionario>> porArea = funcionarios.stream()
-                .collect(Collectors.groupingBy(Funcionario::getArea));
-
+        var setores = funcionarioRepository.contarConformidadePorSetor(contaAtual.empresaDaConta().getId());
         List<Map<String, Object>> resultado = new ArrayList<>();
-        int idSeq = 1;
-        for (Map.Entry<String, List<Funcionario>> entry : porArea.entrySet()) {
-            String area = entry.getKey();
-            List<Funcionario> lista = entry.getValue();
-            long total = lista.size();
-            long conformes = lista.stream()
-                    .filter(f -> "conforme".equals(f.getStatusEpi())).count();
-            long alertas = total - conformes;
-            int conformidade = total == 0 ? 100 : (int) Math.round((conformes * 100.0) / total);
-
+        int id = 1;
+        for (var setor : setores) {
+            long total = setor.getFuncionarios();
+            long conformes = setor.getConformes();
+            int percentual = (int) Math.round(conformes * 100.0 / total);
             resultado.add(Map.of(
-                    "id", idSeq++,
-                    "nome", area,
-                    "conformidade", conformidade,
+                    "id", id++,
+                    "nome", setor.getNome(),
+                    "conformidade", percentual,
                     "funcionarios", total,
                     "conformes", conformes,
-                    "alertas", alertas,
-                    "status", conformidade >= 90 ? "ok" : "warning"
-            ));
+                    "alertas", total - conformes,
+                    "status", percentual >= 90 ? "ok" : "warning"));
         }
         return resultado;
     }

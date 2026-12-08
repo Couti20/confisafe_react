@@ -1516,3 +1516,11 @@
 .page-controle-acesso .gestao-cabecalho {
   margin-bottom: 20px;
 }
+
+.page-controle-acesso .main-content {
+  min-width: 0;
+}
+
+.page-controle-acesso .table-wrapper {
+  max-width: 100%;
+}

@@ -1,0 +1,45 @@
+.gestao-paginacao,
+.gestao-paginacao-numeros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.gestao-paginacao {
+  margin-top: 16px;
+}
+
+.gestao-paginacao button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 34px;
+  min-height: 38px;
+  padding: 5px 8px;
+  border: 1px solid var(--gestao-borda);
+  border-radius: 7px;
+  background: #fff;
+  color: var(--gestao-texto);
+  font: inherit;
+  font-size: 0.83rem;
+  cursor: pointer;
+}
+
+.gestao-paginacao button[aria-current="page"] {
+  border-color: var(--gestao-acao);
+  background: var(--gestao-acao);
+  color: #fff;
+}
+
+.gestao-paginacao button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.gestao-paginacao button:focus-visible {
+  outline: 2px solid var(--gestao-foco);
+  outline-offset: 2px;
+}
