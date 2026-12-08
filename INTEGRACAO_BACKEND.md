@@ -89,12 +89,12 @@ npm install axios
 - `POST /api/controle-acesso/{id}/emergencia` - Registrar emergência
 
 ### Relatórios
-- `GET /api/relatorios/acessos` - Relatório de acessos
-- `GET /api/relatorios/epis` - Relatório de EPIs
-- `GET /api/relatorios/treinamentos` - Relatório de treinamentos
-- `GET /api/relatorios/dashboard` - Dashboard geral
-- `GET /api/relatorios/{tipo}/pdf` - Exportar PDF
-- `GET /api/relatorios/{tipo}/excel` - Exportar Excel
+
+- `GET /api/relatorios/setores` lista os setores da empresa autenticada.
+- `GET /api/relatorios/{tipo}` retorna colunas, registros e paginação. Os tipos disponíveis são `funcionarios`, `epis` e `treinamentos`.
+- `GET /api/relatorios/{tipo}/csv` exporta todos os registros que correspondem aos filtros, em UTF-8 com separador de ponto e vírgula.
+
+Use `setor` para funcionários e EPIs. Use `de` e `ate` no formato `AAAA-MM-DD` para o cadastro de funcionários ou a conclusão de treinamentos. O relatório de EPIs consulta os registros atuais. Os três tipos aceitam `status` e a consulta JSON aceita `pagina` a partir de 1 e `tamanho` de 1 a 100.
 
 ## 🔐 Autenticação JWT
 
@@ -123,7 +123,7 @@ O sistema está configurado para usar JWT (JSON Web Token):
 - Criar, editar e deletar funcionários
 
 ### 🔄 Demais Páginas
-As outras páginas (EPIs, Treinamento, Relatório, etc.) estão prontas para receber as integrações seguindo o mesmo padrão.
+As páginas de EPIs, Treinamentos e Relatórios também consultam a API por meio desses serviços.
 
 ## 🚀 Como Usar
 
