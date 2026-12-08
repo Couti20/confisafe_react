@@ -18,6 +18,8 @@ import java.time.LocalDate;
 @AllArgsConstructor
 public class TreinamentoRegistro {
 
+    public static final int DIAS_AVISO_VALIDADE = 30;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -53,6 +55,13 @@ public class TreinamentoRegistro {
 
     public enum StatusTreinamento {
         VALIDO, VENCENDO, VENCIDO
+    }
+
+    public StatusTreinamento statusNaData(LocalDate dia) {
+        if (validade == null) return status;
+        if (validade.isBefore(dia)) return StatusTreinamento.VENCIDO;
+        if (validade.isBefore(dia.plusDays(DIAS_AVISO_VALIDADE))) return StatusTreinamento.VENCENDO;
+        return StatusTreinamento.VALIDO;
     }
 
     /** Iniciais do funcionário para avatar */

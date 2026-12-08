@@ -26,6 +26,10 @@ A interface fica em [localhost:3000](http://localhost:3000). Para executar o Spr
 
 ---
 
+## Consultar e exportar relatórios
+
+Abra **Relatórios** e escolha Funcionários, Conformidade de EPIs ou Treinamentos. O período considera a data de cadastro dos funcionários ou a data de conclusão dos treinamentos. EPIs mostram as conferências atuais por setor. **Baixar CSV** exporta todos os registros dos filtros aplicados, mesmo quando a tela tem várias páginas.
+
 ## Atualizar um banco existente
 
 Funcionários, EPIs e treinamentos aparecem somente para a empresa vinculada ao registro. Uma empresa nova começa com esses módulos vazios. Em instalações que já têm dados, os registros existentes ficam guardados no banco e reaparecem quando o vínculo for confirmado.

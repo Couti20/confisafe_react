@@ -58,17 +58,7 @@ public class TreinamentoService {
 
     // Recalcula status com base na data de validade e persiste se mudou
     private void recalcularStatus(TreinamentoRegistro t) {
-        if (t.getValidade() == null) return;
-        LocalDate hoje = LocalDate.now();
-        TreinamentoRegistro.StatusTreinamento novoStatus;
-        if (t.getValidade().isBefore(hoje)) {
-            novoStatus = TreinamentoRegistro.StatusTreinamento.VENCIDO;
-        } else if (t.getValidade().isBefore(hoje.plusDays(30))) {
-            novoStatus = TreinamentoRegistro.StatusTreinamento.VENCENDO;
-        } else {
-            novoStatus = TreinamentoRegistro.StatusTreinamento.VALIDO;
-        }
-        t.setStatus(novoStatus);
+        t.setStatus(t.statusNaData(LocalDate.now()));
     }
 
     private void aplicarRequest(TreinamentoRegistro t, TreinamentoRequest req) {

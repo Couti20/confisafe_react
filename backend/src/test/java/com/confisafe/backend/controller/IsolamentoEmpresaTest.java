@@ -18,6 +18,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.RequestBuilder;
 
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.Map;
 import java.util.UUID;
 
@@ -27,6 +29,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -174,6 +177,98 @@ class IsolamentoEmpresaTest {
         usuario.setEmpresa(null);
         usuarios.save(usuario);
         mvc.perform(get(EPIS).header(HttpHeaders.AUTHORIZATION, tokenUsuario)).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void relatorioDeFuncionariosPaginaEExportaSomenteAConsultaDaEmpresa() throws Exception {
+        String setor = "Área \"Alfa\"; Operações";
+        criar(FUNCIONARIOS, tokenA, Map.of("nome", "Ana Silva", "cargo", "Operadora", "area", setor));
+        criar(FUNCIONARIOS, tokenA, Map.of("nome", "Bruno Costa", "cargo", "=Rótulo", "area", setor));
+        criar(FUNCIONARIOS, tokenA, Map.of("nome", "Carla Souza", "cargo", "Técnica", "area", setor, "status", "BLOQUEADO"));
+        criar(FUNCIONARIOS, tokenB, Map.of("nome", "Funcionário de outra empresa", "cargo", "Operador", "area", setor));
+        criar(FUNCIONARIOS, tokenB, Map.of("nome", "Equipe B", "cargo", "Operador", "area", "Setor exclusivo B"));
+
+        String path = "/api/relatorios/funcionarios";
+        mvc.perform(get(path).header(HttpHeaders.AUTHORIZATION, tokenA)
+                    .param("setor", setor).param("status", "ATIVO").param("tamanho", "1"))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
+                .andExpect(jsonPath("$.registros.length()").value(1))
+                .andExpect(jsonPath("$.registros[0][0]").value("Bruno Costa"))
+                .andExpect(jsonPath("$.totalRegistros").value(2))
+                .andExpect(jsonPath("$.totalPaginas").value(2));
+        mvc.perform(get(path).header(HttpHeaders.AUTHORIZATION, tokenA)
+                    .param("setor", setor).param("status", "ATIVO").param("tamanho", "1").param("pagina", "2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.registros[0][0]").value("Ana Silva"));
+
+        String csv = mvc.perform(get(path + "/csv").header(HttpHeaders.AUTHORIZATION, tokenA)
+                    .param("setor", setor).param("status", "ATIVO").param("tamanho", "1"))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"confisafe-funcionarios.csv\""))
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+
+        assertThat(csv).startsWith("\uFEFF")
+                .contains("Ana Silva", "Bruno Costa", "'=Rótulo", "Área \"\"Alfa\"\"; Operações")
+                .doesNotContain("Carla Souza", "Funcionário de outra empresa");
+        mvc.perform(get("/api/relatorios/setores").header(HttpHeaders.AUTHORIZATION, tokenA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0]").value(setor));
+        mvc.perform(get(path + "/csv")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void relatorioDeEpisUsaAsConferenciasDoFuncionario() throws Exception {
+        criar(FUNCIONARIOS, tokenA, Map.of("nome", "Equipe conforme", "cargo", "Operador", "area", "Setor A",
+                "epiCapacete", "true", "epiOculos", "true", "epiLuvas", "true", "epiMascara", "true"));
+        criar(FUNCIONARIOS, tokenA, Map.of("nome", "Equipe não conforme", "cargo", "Operador", "area", "Setor A",
+                "epiCapacete", "true", "epiOculos", "true"));
+        criar(FUNCIONARIOS, tokenA, Map.of("nome", "Equipe crítica", "cargo", "Operador", "area", "Setor A",
+                "epiCapacete", "true"));
+        criar(FUNCIONARIOS, tokenB, Map.of("nome", "Equipe externa", "cargo", "Operador", "area", "Setor A"));
+
+        String path = "/api/relatorios/epis";
+        mvc.perform(get(path).header(HttpHeaders.AUTHORIZATION, tokenA).param("status", "NAO_CONFORME"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalRegistros").value(1))
+                .andExpect(jsonPath("$.registros[0][0]").value("Equipe não conforme"))
+                .andExpect(jsonPath("$.registros[0][3]").value("Registrado"))
+                .andExpect(jsonPath("$.registros[0][5]").value("Pendente"));
+        mvc.perform(get(path).header(HttpHeaders.AUTHORIZATION, tokenA).param("status", "CRITICO"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalRegistros").value(1))
+                .andExpect(jsonPath("$.registros[0][0]").value("Equipe crítica"));
+        mvc.perform(get(path).header(HttpHeaders.AUTHORIZATION, tokenA).param("de", "2026-01-01"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void relatorioDeTreinamentosFiltraPelaConclusaoECalculaValidade() throws Exception {
+        LocalDate hoje = LocalDate.now();
+        criar(TREINAMENTOS, tokenA, Map.of("funcionarioNome", "Treinamento vencido", "funcionarioCargo", "Operador",
+                "curso", "NR-33", "dataConclusao", "2020-10-01", "validade", "2020-11-01"));
+        criar(TREINAMENTOS, tokenA, Map.of("funcionarioNome", "Treinamento a vencer", "funcionarioCargo", "Operador",
+                "curso", "NR-33", "dataConclusao", hoje.toString(), "validade", hoje.plusDays(10).toString()));
+        criar(TREINAMENTOS, tokenA, Map.of("funcionarioNome", "Treinamento válido", "funcionarioCargo", "Operador",
+                "curso", "NR-33", "dataConclusao", hoje.toString(), "validade", hoje.plusDays(60).toString()));
+        criar(TREINAMENTOS, tokenB, Map.of("funcionarioNome", "Treinamento externo", "funcionarioCargo", "Operador",
+                "curso", "NR-33", "dataConclusao", hoje.toString(), "validade", hoje.plusDays(10).toString()));
+
+        String path = "/api/relatorios/treinamentos";
+        mvc.perform(get(path).header(HttpHeaders.AUTHORIZATION, tokenA)
+                    .param("de", hoje.toString()).param("ate", hoje.toString()).param("status", "VENCENDO"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalRegistros").value(1))
+                .andExpect(jsonPath("$.registros[0][0]").value("Treinamento a vencer"))
+                .andExpect(jsonPath("$.registros[0][5]").value("A vencer"));
+        mvc.perform(get(path).header(HttpHeaders.AUTHORIZATION, tokenA)
+                    .param("de", "2025-12-01").param("ate", "2025-01-01"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get(path).header(HttpHeaders.AUTHORIZATION, tokenA).param("tamanho", "101"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get(path).header(HttpHeaders.AUTHORIZATION, tokenA).param("de", "amanhã"))
+                .andExpect(status().isBadRequest());
     }
 
     private String cadastrarEmpresa() throws Exception {

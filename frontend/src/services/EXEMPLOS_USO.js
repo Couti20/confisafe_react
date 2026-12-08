@@ -165,37 +165,10 @@ async function exemploControleAcesso() {
 import relatorioService from '../services/relatorioService';
 
 async function exemploRelatorios() {
-  // Relatório de acessos
-  const relAcessos = await relatorioService.relatorioAcessos({
-    dataInicio: '2025-01-01',
-    dataFim: '2025-01-31'
-  });
-
-  // Relatório de EPIs
-  const relEpis = await relatorioService.relatorioEpis();
-
-  // Dashboard completo
-  const dashboard = await relatorioService.relatorioDashboard();
-
-  // Exportar PDF
-  const pdfBlob = await relatorioService.exportarPDF('acessos', {
-    dataInicio: '2025-01-01',
-    dataFim: '2025-01-31'
-  });
-  
-  // Download automático
-  const url = window.URL.createObjectURL(pdfBlob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'relatorio-acessos.pdf';
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  window.URL.revokeObjectURL(url);
-
-  // Exportar Excel
-  const excelBlob = await relatorioService.exportarExcel('epis');
-  // ... mesmo processo de download
+  const filtros = { status: 'VENCIDO', de: '2025-01-01', ate: '2025-12-31' };
+  const pagina = await relatorioService.consultar('treinamentos', filtros, 1);
+  const csv = await relatorioService.exportarCsv('treinamentos', filtros);
+  return { pagina, csv };
 }
 
 // ============================================
@@ -278,30 +251,15 @@ async function exemploBuscaAvancada() {
 }
 
 // ============================================
-// EXEMPLO 8: Integração com Página Inicial
+// EXEMPLO 8: Consulta de relatórios em paralelo
 // ============================================
-import relatorioService from '../services/relatorioService';
-import controleAcessoService from '../services/controleAcessoService';
-import epiService from '../services/epiService';
-
-async function carregarDadosInicial() {
-  try {
-    // Carregar tudo em paralelo
-    const [dashboard, acessosAtivos, estatisticasEpis] = await Promise.all([
-      relatorioService.relatorioDashboard(),
-      controleAcessoService.listarAcessosAtivos(),
-      epiService.obterEstatisticas()
-    ]);
-
-    return {
-      dashboard,
-      acessosAtivos,
-      estatisticasEpis
-    };
-  } catch (error) {
-    console.error('Erro ao carregar dados:', error);
-    throw error;
-  }
+async function carregarRelatoriosIniciais() {
+  const [funcionarios, epis, treinamentos] = await Promise.all([
+    relatorioService.consultar('funcionarios', {}, 1),
+    relatorioService.consultar('epis', {}, 1),
+    relatorioService.consultar('treinamentos', {}, 1),
+  ]);
+  return { funcionarios, epis, treinamentos };
 }
 
 // ============================================

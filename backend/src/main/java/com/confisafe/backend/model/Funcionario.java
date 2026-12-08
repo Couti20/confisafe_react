@@ -19,6 +19,9 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 public class Funcionario {
 
+    public static final int TOTAL_EPIS = 4;
+    public static final int MINIMO_EPIS_NAO_CONFORME = 2;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -82,15 +85,14 @@ public class Funcionario {
     /** Status EPI calculado a partir dos campos booleanos */
     @Transient
     public String getStatusEpi() {
-        long totalEpis = 4;
         long conformes = 0;
         if (Boolean.TRUE.equals(epiCapacete)) conformes++;
         if (Boolean.TRUE.equals(epiOculos)) conformes++;
         if (Boolean.TRUE.equals(epiLuvas)) conformes++;
         if (Boolean.TRUE.equals(epiMascara)) conformes++;
 
-        if (conformes == totalEpis) return "conforme";
-        if (conformes >= totalEpis / 2) return "nao-conforme";
+        if (conformes == TOTAL_EPIS) return "conforme";
+        if (conformes >= MINIMO_EPIS_NAO_CONFORME) return "nao-conforme";
         return "critico";
     }
 }
