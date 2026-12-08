@@ -14,25 +14,6 @@
   margin-inline: auto;
 }
 
-.relatorios-cabecalho {
-  padding: clamp(20px, 4vw, 38px);
-  border-radius: 18px;
-  background: radial-gradient(ellipse at bottom right, #204e53, transparent 76%), #132d40;
-  color: #fff;
-}
-
-.relatorios-cabecalho h2 {
-  margin-bottom: 6px;
-  font-size: clamp(1.85rem, 3.1vw, 2.8rem);
-  line-height: 1.12;
-  letter-spacing: -0.04em;
-}
-
-.relatorios-cabecalho p {
-  max-width: 56ch;
-  color: #d4e5eb;
-}
-
 .relatorios-tipos,
 .relatorios-campos {
   display: grid;

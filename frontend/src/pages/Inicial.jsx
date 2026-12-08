@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import AppLayout from '../components/Layout/AppLayout';
+import PageHeader from '../components/ui/PageHeader';
 import Icon from '../components/ui/Icon';
 import api from '../services/api';
 import '../styles/inicial.css';
@@ -101,18 +102,12 @@ const Inicial = () => {
   return (
     <AppLayout className="page-inicial">
       <div className="painel-gestao">
-        <header className="painel-cabecalho">
-          <div>
-            <h2>Painel de gestão</h2>
-            <p>Acompanhe a equipe, a conformidade de EPIs e as capacitações da sua empresa.</p>
-          </div>
-          <div className="painel-atualizacao">
-            {estado && erros.length === 0 && <span>Atualizado às {hora.format(estado.hora)}</span>}
-            <button type="button" onClick={atualizar} disabled={carregando}>
-              <Icon name="refresh" size={16} /> Atualizar dados
-            </button>
-          </div>
-        </header>
+        <PageHeader title="Painel de gestão" description="Acompanhe a equipe, a conformidade de EPIs e as capacitações da sua empresa.">
+          {estado && erros.length === 0 && <span>Atualizado às {hora.format(estado.hora)}</span>}
+          <button type="button" onClick={atualizar} disabled={carregando}>
+            <Icon name="refresh" size={16} /> Atualizar dados
+          </button>
+        </PageHeader>
 
         {carregando ? (
           <div className="painel-aviso" role="status"><Icon name="refresh" size={20} /> Carregando o painel…</div>

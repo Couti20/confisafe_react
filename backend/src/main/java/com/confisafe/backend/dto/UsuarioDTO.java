@@ -10,4 +10,5 @@ public class UsuarioDTO {
     private String cargo;
     private String departamento;
     private String telefone;
+    private String ramal;
 }

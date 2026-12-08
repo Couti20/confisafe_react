@@ -1512,3 +1512,7 @@
   align-items: center;
   gap: 6px;
 }
+
+.page-controle-acesso .gestao-cabecalho {
+  margin-bottom: 20px;
+}
