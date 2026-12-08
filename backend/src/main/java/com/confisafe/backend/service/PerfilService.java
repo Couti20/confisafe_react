@@ -5,8 +5,11 @@ import com.confisafe.backend.dto.PerfilRequest;
 import com.confisafe.backend.dto.UsuarioDTO;
 import com.confisafe.backend.model.Empresa;
 import com.confisafe.backend.model.Usuario;
+import com.confisafe.backend.repository.EmpresaRepository;
+import com.confisafe.backend.repository.UsuarioRepository;
 import com.confisafe.backend.security.ContaAtual;
 import com.confisafe.backend.security.ContaAutenticada;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,10 +20,15 @@ public class PerfilService {
 
     private final ContaAtual contaAtual;
     private final PasswordEncoder passwordEncoder;
+    private final EmpresaRepository empresas;
+    private final UsuarioRepository usuarios;
 
-    public PerfilService(ContaAtual contaAtual, PasswordEncoder passwordEncoder) {
+    public PerfilService(ContaAtual contaAtual, PasswordEncoder passwordEncoder,
+                         EmpresaRepository empresas, UsuarioRepository usuarios) {
         this.contaAtual = contaAtual;
         this.passwordEncoder = passwordEncoder;
+        this.empresas = empresas;
+        this.usuarios = usuarios;
     }
 
     @Transactional(readOnly = true)
@@ -54,11 +62,13 @@ public class PerfilService {
     public void alterarSenha(AlterarSenhaRequest req) {
         ContaAutenticada conta = contaAtual.identidade();
         if (conta.tipo() == ContaAutenticada.Tipo.EMPRESA) {
-            Empresa empresa = contaAtual.carregarEmpresa(conta);
-            empresa.setSenha(novaSenhaCodificada(req, empresa.getSenha()));
+            Empresa empresa = empresas.findForUpdateById(conta.id())
+                    .orElseThrow(() -> new AccessDeniedException("Conta indisponível."));
+            empresa.trocarSenha(novaSenhaCodificada(req, empresa.getSenha()));
         } else {
-            Usuario usuario = contaAtual.carregarUsuario(conta);
-            usuario.setSenha(novaSenhaCodificada(req, usuario.getSenha()));
+            Usuario usuario = usuarios.findForUpdateById(conta.id())
+                    .orElseThrow(() -> new AccessDeniedException("Conta indisponível."));
+            usuario.trocarSenha(novaSenhaCodificada(req, usuario.getSenha()));
         }
     }
 

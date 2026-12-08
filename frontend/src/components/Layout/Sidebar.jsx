@@ -9,6 +9,7 @@ const NAV_LINKS = [
   { path: '/epis',            label: 'Monitoramento EPIs',  icon: 'shield'    },
   { path: '/treinamento',     label: 'Treinamentos',        icon: 'book-open' },
   { path: '/relatorio',       label: 'Relatórios',          icon: 'activity'  },
+  { path: '/configuracoes',   label: 'Configurações',      icon: 'user', mobile: true },
 ];
 
 const Sidebar = ({ isOpen, onClose }) => {
@@ -18,7 +19,7 @@ const Sidebar = ({ isOpen, onClose }) => {
   const initials = userName.split('.').map((p) => p[0]?.toUpperCase() ?? '').join('').slice(0, 2) || 'U';
 
   return (
-    <aside className={`sidebar ${isOpen ? 'open' : ''}`} aria-label="Menu de navegação">
+    <aside id="app-sidebar" className={`sidebar ${isOpen ? 'open' : ''}`} aria-label="Menu de navegação">
       <div className="user-info">
         <div className="user-avatar-initials">{initials}</div>
         <h2 className="user-name">{userName}</h2>
@@ -30,7 +31,7 @@ const Sidebar = ({ isOpen, onClose }) => {
           <Link
             key={link.path}
             to={link.path}
-            className={`nav-link ${location.pathname === link.path ? 'active' : ''}`}
+            className={`nav-link ${location.pathname === link.path ? 'active' : ''} ${link.mobile ? 'nav-link--mobile' : ''}`}
             onClick={onClose}
           >
             <Icon name={link.icon} size={20} />

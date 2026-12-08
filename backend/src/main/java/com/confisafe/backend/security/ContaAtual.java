@@ -20,6 +20,13 @@ public class ContaAtual {
         this.usuarioRepository = usuarioRepository;
     }
 
+    public boolean sessaoAtiva(ContaAutenticada conta) {
+        var versao = conta.tipo() == ContaAutenticada.Tipo.EMPRESA
+                ? empresaRepository.versaoDaSessao(conta.id())
+                : usuarioRepository.versaoDaSessao(conta.id());
+        return versao.filter(atual -> atual == conta.versaoSessao()).isPresent();
+    }
+
     public ContaAutenticada identidade() {
         Authentication autenticacao = SecurityContextHolder.getContext().getAuthentication();
         if (autenticacao != null && autenticacao.getPrincipal() instanceof ContaAutenticada conta) {

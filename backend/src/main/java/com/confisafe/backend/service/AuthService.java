@@ -37,7 +37,8 @@ public class AuthService {
             Empresa empresa = empresaOpt.get();
             if (passwordEncoder.matches(request.getSenha(), empresa.getSenha())) {
                 String token = jwtUtil.generateToken(
-                        new ContaAutenticada(empresa.getId(), ContaAutenticada.Tipo.EMPRESA, empresa.getEmailCorporativo()));
+                        new ContaAutenticada(empresa.getId(), ContaAutenticada.Tipo.EMPRESA, empresa.getEmailCorporativo(),
+                                empresa.versaoAtualDaSessao()));
                 
                 UsuarioDTO dto = new UsuarioDTO();
                 dto.setId(empresa.getId());
@@ -57,7 +58,8 @@ public class AuthService {
             Usuario usuario = usuarioOpt.get();
             if (passwordEncoder.matches(request.getSenha(), usuario.getSenha())) {
                 String token = jwtUtil.generateToken(
-                        new ContaAutenticada(usuario.getId(), ContaAutenticada.Tipo.USUARIO, usuario.getEmail()));
+                        new ContaAutenticada(usuario.getId(), ContaAutenticada.Tipo.USUARIO, usuario.getEmail(),
+                                usuario.versaoAtualDaSessao()));
                 
                 UsuarioDTO dto = new UsuarioDTO();
                 dto.setId(usuario.getId());

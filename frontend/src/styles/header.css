@@ -114,8 +114,7 @@
 
 /* RESPONSIVO DO HEADER */
 @media (max-width: 768px) {
-  /* Esconder texto dos links do menu superior */
-  .menu a span {
+  .navbar .menu > a {
     display: none;
   }
 

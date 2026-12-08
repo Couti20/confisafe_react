@@ -43,3 +43,53 @@
   outline: 3px solid #087759;
   outline-offset: 3px;
 }
+
+.forgot-form {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.forgot-form label {
+  font-weight: 700;
+}
+
+.forgot-form input,
+.forgot-form button {
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #879aa6;
+  border-radius: 8px;
+  font: inherit;
+}
+
+.forgot-form input + label,
+.forgot-form button {
+  margin-top: 10px;
+}
+
+.forgot-form button {
+  background: #006047;
+  color: #fff;
+  border-color: #006047;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.forgot-form button:disabled {
+  opacity: 0.75;
+  cursor: wait;
+}
+
+.forgot-form :is(input, button):focus-visible {
+  outline: 3px solid #087759;
+  outline-offset: 3px;
+}
+
+.forgot-form p {
+  margin: 0 0 4px;
+}
+
+.forgot-form p[role="alert"] {
+  color: #862218;
+}
