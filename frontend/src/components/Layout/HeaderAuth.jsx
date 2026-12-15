@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { ConfirmDialog } from '../ui';
+import ContextoUnidade from './ContextoUnidade';
 
 const HeaderAuth = ({ onToggleSidebar, sidebarOpen }) => {
   const navigate = useNavigate();
@@ -14,7 +15,7 @@ const HeaderAuth = ({ onToggleSidebar, sidebarOpen }) => {
 
   return (
     <>
-      <header className="navbar">
+      <header className="navbar navbar--app">
         <div className="logo">
           <Link to="/inicial">
             <span className="conf">Confi</span>
@@ -22,7 +23,9 @@ const HeaderAuth = ({ onToggleSidebar, sidebarOpen }) => {
           </Link>
         </div>
 
-        <nav className="menu">
+        <ContextoUnidade />
+
+        <nav className="menu" aria-label="Menu da conta">
           <Link
             to="/inicial"
             className={location.pathname === '/inicial' ? 'active' : ''}

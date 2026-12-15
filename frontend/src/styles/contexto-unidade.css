@@ -1,44 +1,124 @@
+.navbar--app {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: clamp(12px, 2.2vw, 30px);
+  height: var(--app-header-height);
+}
+
+.navbar--app .menu {
+  gap: clamp(6px, 1.5vw, 24px);
+}
+
 .contexto-unidade {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px 16px;
-  margin-bottom: 18px;
-  padding: 10px 14px;
-  border: 1px solid var(--gestao-borda);
-  border-radius: 10px;
-  background: #fff;
-  color: var(--gestao-texto);
-  font-size: 0.9rem;
-}
-
-.contexto-unidade-identidade {
-  display: grid;
+  gap: 14px;
   min-width: 0;
-  overflow-wrap: anywhere;
+  color: var(--gestao-texto);
 }
 
-.contexto-unidade-identidade span {
-  color: var(--text-muted);
-}
-
-.contexto-unidade label {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
+.contexto-unidade-empresa {
+  min-width: 0;
+  max-width: 22ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.875rem;
   font-weight: 600;
 }
 
-.contexto-unidade select {
+.contexto-unidade-escopo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   min-width: 0;
-  max-width: min(100%, 260px);
-  min-height: 40px;
-  padding: 6px 10px;
+}
+
+.contexto-unidade-ativo,
+.contexto-unidade-perfil {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.contexto-unidade-ativo > span,
+.contexto-unidade-perfil > span {
+  color: var(--gestao-texto-suave);
+  font-size: 0.75rem;
+}
+
+.contexto-unidade-ativo strong,
+.contexto-unidade-ativo select,
+.contexto-unidade-perfil strong {
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.contexto-unidade-ativo strong,
+.contexto-unidade-ativo select {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.contexto-unidade-ativo select {
+  width: 100%;
+  min-width: 0;
+  max-width: 28ch;
+  min-height: 32px;
   border: 1px solid #98abae;
   border-radius: 6px;
+  padding-inline: 6px;
   background: #fff;
   color: inherit;
-  font: inherit;
+}
+
+.contexto-unidade-perfil {
+  flex-shrink: 0;
+  border-left: 1px solid var(--gestao-borda);
+  padding-left: 12px;
+}
+
+.contexto-unidade select:focus-visible {
+  outline: 2px solid var(--gestao-foco);
+  outline-offset: 2px;
+}
+
+@media (max-width: 1180px) {
+  .contexto-unidade-empresa {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+}
+
+@media (max-width: 768px) {
+  .navbar--app {
+    grid-template-areas: "marca conta menu" "contexto contexto contexto";
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-rows: var(--navbar-height) 52px;
+    column-gap: 8px;
+  }
+
+  .navbar--app .logo { grid-area: marca; }
+  .navbar--app .menu { grid-area: conta; }
+  .navbar--app .menu-toggle { grid-area: menu; }
+
+  .contexto-unidade {
+    grid-area: contexto;
+    align-self: stretch;
+    border-top: 1px solid var(--gestao-borda);
+  }
+
+  .contexto-unidade-escopo {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .contexto-unidade-ativo select {
+    max-width: 100%;
+  }
 }

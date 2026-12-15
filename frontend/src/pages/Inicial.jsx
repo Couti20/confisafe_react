@@ -70,6 +70,8 @@ const Inicial = () => {
   const semVinculo = erros.length === fontes.length && erros.every((erro) => erro.reason.response?.status === 403);
   const totalAvaliados = areas?.reduce((total, area) => total + area.funcionarios, 0) ?? 0;
   const totalConformes = areas?.reduce((total, area) => total + area.conformes, 0) ?? 0;
+  const criticosDisponiveis = areas?.every((area) => totalValido(area.criticos)) ?? false;
+  const totalCriticos = criticosDisponiveis ? areas.reduce((total, area) => total + area.criticos, 0) : null;
   const percentual = totalAvaliados ? Math.round(totalConformes * 100 / totalAvaliados) : null;
   let detalheEpis = 'Dados indisponíveis';
   if (areas) {
@@ -78,14 +80,16 @@ const Inicial = () => {
       : 'Sem funcionários cadastrados';
   }
   let textoPendencias = 'Não foi possível verificar todas as pendências.';
-  if (equipe && treinamentos) {
+  if (equipe && treinamentos && criticosDisponiveis) {
     textoPendencias = equipe.total || treinamentos.total
-      ? 'Nenhum acesso bloqueado ou treinamento vencido ou a vencer.'
+      ? 'Nenhum registro crítico de EPI, treinamento vencido ou a vencer, ou funcionário bloqueado.'
       : 'As pendências aparecem após o cadastro de funcionários e treinamentos.';
   }
   const setores = [...(areas ?? [])].sort((a, b) =>
     a.conformidade - b.conformidade || b.alertas - a.alertas || a.nome.localeCompare(b.nome, 'pt-BR'));
   const pendencias = [
+    { destino: '/epis?aba=funcionarios&conformidade=CRITICO', icone: 'shield', titulo: 'EPIs em situação crítica',
+      detalhe: 'Conferir funcionários com registros críticos de EPI', quantidade: totalCriticos, cor: 'vermelho' },
     { destino: '/treinamento?status=vencido', icone: 'alert-circle', titulo: 'Treinamentos vencidos',
       detalhe: 'Revisar registros com validade expirada', quantidade: treinamentos?.vencidos, cor: 'vermelho' },
     { destino: '/treinamento?status=vencendo', icone: 'clock', titulo: 'Treinamentos a vencer',
@@ -102,7 +106,7 @@ const Inicial = () => {
   return (
     <AppLayout className="page-inicial">
       <div className="painel-gestao">
-        <PageHeader title="Painel de gestão" description="Acompanhe a equipe, a conformidade de EPIs e as capacitações da sua empresa.">
+        <PageHeader title="Painel de gestão" description="Acompanhe a equipe, a conformidade de EPIs e as capacitações da unidade ativa.">
           {estado && erros.length === 0 && <span>Atualizado às {hora.format(estado.hora)}</span>}
           <button type="button" onClick={atualizar} disabled={carregando}>
             <Icon name="refresh" size={16} /> Atualizar dados
@@ -126,7 +130,7 @@ const Inicial = () => {
                   : 'Parte dos indicadores está indisponível. Tente atualizar os dados.'}
               </div>
             )}
-            <section aria-label="Indicadores da empresa" className="painel-indicadores">
+            <section aria-label="Indicadores da unidade ativa" className="painel-indicadores">
               <Indicador icone="users" titulo="Funcionários cadastrados" cor="azul" destino="/controle-acesso"
                 valor={equipe ? numero.format(equipe.total) : '—'}
                 detalhe={equipe ? `${quantidade(equipe.ativos, 'ativo', 'ativos')} · ${quantidade(equipe.bloqueados, 'bloqueado', 'bloqueados')}` : 'Dados indisponíveis'} />
@@ -139,6 +143,20 @@ const Inicial = () => {
             </section>
 
             <div className="painel-detalhes">
+              <section className="painel-cartao" aria-labelledby="painel-pendencias">
+                <header>
+                  <h3 id="painel-pendencias">Pendências para revisar</h3>
+                  <p>Acesse a lista filtrada de cada item.</p>
+                </header>
+                {pendencias.length > 0 ? (
+                  <ul className="painel-pendencias">
+                    {pendencias.map((pendencia) => <Pendencia key={pendencia.destino} {...pendencia} />)}
+                  </ul>
+                ) : (
+                  <p className="painel-vazio">{textoPendencias}</p>
+                )}
+              </section>
+
               <section className="painel-cartao" aria-labelledby="painel-setores">
                 <header>
                   <h3 id="painel-setores">Conformidade por setor</h3>
@@ -164,20 +182,6 @@ const Inicial = () => {
                   </ul>
                 )}
                 <Link className="painel-link" to="/epis?aba=areas">Ver todos os setores <Icon name="arrow-right" size={16} /></Link>
-              </section>
-
-              <section className="painel-cartao" aria-labelledby="painel-pendencias">
-                <header>
-                  <h3 id="painel-pendencias">Pendências para revisar</h3>
-                  <p>Acesse a lista filtrada de cada item.</p>
-                </header>
-                {pendencias.length > 0 ? (
-                  <ul className="painel-pendencias">
-                    {pendencias.map((pendencia) => <Pendencia key={pendencia.destino} {...pendencia} />)}
-                  </ul>
-                ) : (
-                  <p className="painel-vazio">{textoPendencias}</p>
-                )}
               </section>
             </div>
           </>

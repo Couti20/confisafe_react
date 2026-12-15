@@ -12,10 +12,13 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @RestController
 @RequestMapping("/api/funcionarios")
 public class FuncionarioController {
+
+    private static final Set<String> FILTROS_EPI = Set.of("", "CONFORME", "NAO_CONFORME", "CRITICO");
 
     @Autowired
     private FuncionarioService service;
@@ -30,15 +33,19 @@ public class FuncionarioController {
             @RequestParam(defaultValue = "") String busca,
             @RequestParam(defaultValue = "") String status,
             @RequestParam(defaultValue = "") String setor,
+            @RequestParam(defaultValue = "") String conformidade,
             @RequestParam(defaultValue = "1") int pagina,
             @RequestParam(defaultValue = "20") int tamanho) {
         if (pagina < 1 || tamanho < 1 || tamanho > 100 || (long) (pagina - 1) * tamanho > Integer.MAX_VALUE
                 || busca.length() > 255 || setor.length() > 255) {
             return ResponseEntity.badRequest().body(Map.of("erro", "Confira os filtros e os parâmetros da página."));
         }
+        if (!FILTROS_EPI.contains(conformidade)) {
+            return ResponseEntity.badRequest().body(Map.of("erro", "Filtro de conformidade inválido."));
+        }
         return switch (status) {
             case "", "ativo", "bloqueado" -> ResponseEntity.ok().cacheControl(CacheControl.noStore())
-                    .body(service.listarPagina(busca, status, setor, pagina, tamanho));
+                    .body(service.listarPagina(busca, status, setor, conformidade, pagina, tamanho));
             default -> ResponseEntity.badRequest().body(Map.of("erro", "Status inválido."));
         };
     }

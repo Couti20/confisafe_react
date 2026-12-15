@@ -20,6 +20,12 @@ const CONFORMIDADE = {
   critico: ['danger', 'Crítico'],
 };
 
+const FILTROS_CONFORMIDADE = {
+  CONFORME: 'Conformes',
+  NAO_CONFORME: 'Não conformes',
+  CRITICO: 'Críticos',
+};
+
 const EPIs = () => {
   const [params, setParams] = useSearchParams();
   const { episList, areas, loading: loadingEpi, error: errorEpi, refresh: refreshEpi } = useEPIs();
@@ -28,10 +34,12 @@ const EPIs = () => {
   const setores = areas.map((area) => area.nome).sort((a, b) => a.localeCompare(b, 'pt-BR'));
   const setor = params.get('setor') ?? '';
   const setorAtivo = setores.includes(setor) ? setor : '';
+  const filtroEpis = params.get('conformidade');
+  const conformidade = Object.hasOwn(FILTROS_CONFORMIDADE, filtroEpis) ? filtroEpis : '';
   const numeroPagina = Number(params.get('pagina'));
   const pagina = Number.isSafeInteger(numeroPagina) && numeroPagina >= 1 ? numeroPagina : 1;
   const { employees: funcionarios, totalPages, loading: loadingEmp, error: errorEmp, refresh: refreshEmp } = useEmployees({
-    setor: setorAtivo, pagina, habilitado: abaAtiva === 'funcionarios' && !loadingEpi && !errorEpi,
+    setor: setorAtivo, conformidade, pagina, habilitado: abaAtiva === 'funcionarios' && !loadingEpi && !errorEpi,
   });
   const paginaVisivel = Math.min(pagina, Math.max(1, totalPages));
   const buscando = loadingEmp || (!errorEmp && paginaVisivel !== pagina);
@@ -55,7 +63,7 @@ const EPIs = () => {
       const novos = new URLSearchParams(anteriores);
       if (valor) novos.set(chave, valor);
       else novos.delete(chave);
-      if (chave === 'setor') novos.delete('pagina');
+      if (chave === 'setor' || chave === 'conformidade') novos.delete('pagina');
       return novos;
     });
   }
@@ -100,12 +108,20 @@ const EPIs = () => {
             {abaAtiva === 'funcionarios' && (
               <div className="tab-content active">
                 <div className="epis-filtro">
-                  <label htmlFor="epis-setor">Setor</label>
-                  <select id="epis-setor" className="filter-select" value={setorAtivo}
-                    onChange={(event) => alterarParametro('setor', event.target.value)}>
-                    <option value="">Todos os setores</option>
-                    {setores.map((area) => <option key={area}>{area}</option>)}
-                  </select>
+                  <label htmlFor="epis-setor">Setor
+                    <select id="epis-setor" className="filter-select" value={setorAtivo}
+                      onChange={(event) => alterarParametro('setor', event.target.value)}>
+                      <option value="">Todos os setores</option>
+                      {setores.map((area) => <option key={area}>{area}</option>)}
+                    </select>
+                  </label>
+                  <label htmlFor="epis-conformidade">Conformidade
+                    <select id="epis-conformidade" className="filter-select" value={conformidade}
+                      onChange={(event) => alterarParametro('conformidade', event.target.value)}>
+                      <option value="">Todas as situações</option>
+                      {Object.entries(FILTROS_CONFORMIDADE).map(([valor, nome]) => <option key={valor} value={valor}>{nome}</option>)}
+                    </select>
+                  </label>
                 </div>
                 {buscando ? <p role="status">Carregando funcionários…</p> : errorEmp ? (
                   <div>
@@ -141,8 +157,9 @@ const EPIs = () => {
                       </tbody>
                     </table>
                   </div>
-                ) : <EmptyState icon="users" title="Nenhum funcionário cadastrado"
-                  action={<Link className="epis-link" to="/controle-acesso">Ir para Controle de Acesso</Link>} />}
+                ) : <EmptyState icon="users"
+                  title={conformidade || setorAtivo ? 'Nenhum funcionário corresponde aos filtros' : 'Nenhum funcionário cadastrado'}
+                  action={!conformidade && !setorAtivo && <Link className="epis-link" to="/controle-acesso">Ir para Controle de Acesso</Link>} />}
                 <Pagination currentPage={paginaVisivel} totalPages={totalPages}
                   onPageChange={(valor) => alterarParametro('pagina', String(valor))} disabled={buscando || Boolean(errorEmp)} />
               </div>

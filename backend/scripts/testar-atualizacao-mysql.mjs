@@ -134,6 +134,10 @@ const filial = await comBackend(jarAtual, async () => {
   await api('/funcionarios', { token, unidade: 'invalida', status: 400 });
   await api('/funcionarios', { status: 401 });
   const novo = await api('/funcionarios', { token, unidade: id, dados: funcionario('Pessoa da Filial') });
+  const [setor] = await api('/epis/areas', { token, unidade: id });
+  assert.equal(setor.criticos, 1);
+  const criticos = await api('/funcionarios/pagina?conformidade=CRITICO', { token, unidade: id });
+  assert.deepEqual(criticos.registros.map(({ id }) => id), [novo.id]);
   const csv = await api('/relatorios/funcionarios/csv', { token, unidade: id });
   assert.match(csv, /Pessoa da Filial/);
   assert.doesNotMatch(csv, /Pessoa da Matriz|Pessoa da outra empresa/);

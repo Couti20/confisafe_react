@@ -71,7 +71,7 @@ public final class FiltrosRelatorio {
         };
     }
 
-    private static Predicate conformidade(Root<Funcionario> root, CriteriaBuilder cb, String status) {
+    public static Predicate conformidade(Root<Funcionario> root, CriteriaBuilder cb, String status) {
         Expression<Integer> total = cb.sum(
                 cb.sum(seConferido(root, cb, "epiCapacete"), seConferido(root, cb, "epiOculos")),
                 cb.sum(seConferido(root, cb, "epiLuvas"), seConferido(root, cb, "epiMascara")));

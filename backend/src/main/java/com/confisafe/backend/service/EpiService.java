@@ -2,6 +2,7 @@ package com.confisafe.backend.service;
 
 import com.confisafe.backend.dto.EpiRequest;
 import com.confisafe.backend.model.Epi;
+import com.confisafe.backend.model.Funcionario;
 import com.confisafe.backend.repository.EpiRepository;
 import com.confisafe.backend.repository.FuncionarioRepository;
 import com.confisafe.backend.security.AcessoOperacional;
@@ -57,7 +58,8 @@ public class EpiService {
     @Transactional(readOnly = true)
     public List<Map<String, Object>> listarAreas() {
         var escopo = acesso.consulta();
-        var setores = funcionarioRepository.contarConformidadePorSetor(escopo.empresaId(), escopo.unidade());
+        var setores = funcionarioRepository.contarConformidadePorSetor(escopo.empresaId(), escopo.unidade(),
+                Funcionario.MINIMO_EPIS_NAO_CONFORME);
         List<Map<String, Object>> resultado = new ArrayList<>();
         int id = 1;
         for (var setor : setores) {
@@ -70,6 +72,7 @@ public class EpiService {
                     "conformidade", percentual,
                     "funcionarios", total,
                     "conformes", conformes,
+                    "criticos", setor.getCriticos(),
                     "alertas", total - conformes,
                     "status", percentual >= 90 ? "ok" : "warning"));
         }

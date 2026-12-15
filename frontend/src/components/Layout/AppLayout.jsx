@@ -3,7 +3,6 @@ import { useLocation } from 'react-router-dom';
 import HeaderAuth from './HeaderAuth';
 import Sidebar from './Sidebar';
 import Footer from './Footer';
-import ContextoUnidade from './ContextoUnidade';
 
 /**
  * Layout padrão das páginas autenticadas.
@@ -19,7 +18,7 @@ const AppLayout = ({ className = '', children }) => {
   }, [location.pathname]);
 
   return (
-    <div className={className}>
+    <div className={`app-shell ${className}`}>
       <HeaderAuth onToggleSidebar={() => setSidebarOpen((v) => !v)} sidebarOpen={sidebarOpen} />
 
       {/* Overlay escuro ao abrir sidebar no mobile */}
@@ -31,7 +30,6 @@ const AppLayout = ({ className = '', children }) => {
         <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
         <main className="main-content">
-          <ContextoUnidade />
           {children}
         </main>
       </div>
