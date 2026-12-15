@@ -1,4 +1,4 @@
-.navbar--app {
+.navbar.navbar--app {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   column-gap: clamp(12px, 2.2vw, 30px);
@@ -96,7 +96,7 @@
 }
 
 @media (max-width: 768px) {
-  .navbar--app {
+  .navbar.navbar--app {
     grid-template-areas: "marca conta menu" "contexto contexto contexto";
     grid-template-columns: minmax(0, 1fr) auto auto;
     grid-template-rows: var(--navbar-height) 52px;
