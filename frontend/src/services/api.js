@@ -16,9 +16,14 @@ api.interceptors.request.use(
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
+    const unidade = sessionStorage.getItem(STORAGE_KEYS.UNIDADE);
+    if (unidade !== null && /^\/(funcionarios|epis|treinamentos|relatorios)(\/|$)/.test(config.url ?? '')) {
+      config.headers['X-Unidade-Id'] = unidade;
+    }
     return config;
   },
-  (error) => Promise.reject(error)
+  undefined,
+  { synchronous: true }
 );
 
 // Interceptor para tratar respostas de erro

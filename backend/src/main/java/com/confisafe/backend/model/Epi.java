@@ -11,7 +11,10 @@ import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
 
 @Entity
-@Table(name = "epis", indexes = @Index(name = "idx_epis_empresa", columnList = "empresa_id"))
+@Table(name = "epis", indexes = {
+        @Index(name = "idx_epis_empresa", columnList = "empresa_id"),
+        @Index(name = "idx_epis_empresa_unidade", columnList = "empresa_id, unidade_id")
+})
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -27,6 +30,13 @@ public class Epi {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "empresa_id", updatable = false, foreignKey = @ForeignKey(name = "fk_epis_empresa"))
     private Empresa empresa;
+
+    @JsonIgnore
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "unidade_id", updatable = false, foreignKey = @ForeignKey(name = "fk_epis_unidade"))
+    private Unidade unidade;
 
     @NotBlank(message = "Nome do EPI é obrigatório")
     @Column(nullable = false)

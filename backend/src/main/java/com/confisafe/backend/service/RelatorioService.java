@@ -8,7 +8,8 @@ import com.confisafe.backend.model.TreinamentoRegistro;
 import com.confisafe.backend.repository.FiltrosRelatorio;
 import com.confisafe.backend.repository.FuncionarioRepository;
 import com.confisafe.backend.repository.TreinamentoRegistroRepository;
-import com.confisafe.backend.security.ContaAtual;
+import com.confisafe.backend.security.AcessoOperacional;
+import com.confisafe.backend.security.EscopoOperacional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -31,28 +32,29 @@ public class RelatorioService {
     private static final int TAMANHO_LOTE_CSV = 500;
     private final FuncionarioRepository funcionarios;
     private final TreinamentoRegistroRepository treinamentos;
-    private final ContaAtual contaAtual;
+    private final AcessoOperacional acesso;
 
     public RelatorioService(FuncionarioRepository funcionarios, TreinamentoRegistroRepository treinamentos,
-                            ContaAtual contaAtual) {
+                            AcessoOperacional acesso) {
         this.funcionarios = funcionarios;
         this.treinamentos = treinamentos;
-        this.contaAtual = contaAtual;
+        this.acesso = acesso;
     }
 
     public List<String> setores() {
-        return funcionarios.listarSetoresDaEmpresa(contaAtual.empresaDaConta().getId());
+        var escopo = acesso.consulta();
+        return funcionarios.listarSetoresDaEmpresa(escopo.empresaId(), escopo.unidade());
     }
 
     public PaginaRelatorio consultar(TipoRelatorio tipo, FiltroRelatorio filtro, int pagina, int tamanho) {
-        var registros = consultarRegistros(tipo, filtro, contaAtual.empresaDaConta().getId(), LocalDate.now(),
+        var registros = consultarRegistros(tipo, filtro, acesso.consulta(), LocalDate.now(),
                 PageRequest.of(pagina - 1, tamanho, ORDEM));
         return new PaginaRelatorio(tipo.colunas(), registros.getContent(), registros.getTotalElements(),
                 pagina, registros.getTotalPages());
     }
 
     public byte[] exportarCsv(TipoRelatorio tipo, FiltroRelatorio filtro) {
-        Long empresaId = contaAtual.empresaDaConta().getId();
+        var escopo = acesso.edicao();
         LocalDate hoje = LocalDate.now();
         StringBuilder csv = new StringBuilder("\uFEFF");
         csv.append(linhaCsv(tipo.colunas()));
@@ -60,7 +62,7 @@ public class RelatorioService {
         PageRequest lote = PageRequest.of(0, TAMANHO_LOTE_CSV, ORDEM);
         Page<List<String>> registros;
         do {
-            registros = consultarRegistros(tipo, filtro, empresaId, hoje, lote);
+            registros = consultarRegistros(tipo, filtro, escopo, hoje, lote);
             registros.forEach(registro -> csv.append(linhaCsv(registro)));
             lote = lote.next();
         } while (registros.hasNext());
@@ -68,13 +70,13 @@ public class RelatorioService {
         return csv.toString().getBytes(StandardCharsets.UTF_8);
     }
 
-    private Page<List<String>> consultarRegistros(TipoRelatorio tipo, FiltroRelatorio filtro, Long empresaId,
+    private Page<List<String>> consultarRegistros(TipoRelatorio tipo, FiltroRelatorio filtro, EscopoOperacional escopo,
                                                   LocalDate hoje, PageRequest pagina) {
         if (tipo == TipoRelatorio.TREINAMENTOS) {
-            return treinamentos.findAll(FiltrosRelatorio.treinamentos(empresaId, filtro, hoje), pagina)
+            return treinamentos.findAll(FiltrosRelatorio.treinamentos(escopo, filtro, hoje), pagina)
                     .map(registro -> linhaTreinamento(registro, hoje));
         }
-        return funcionarios.findAll(FiltrosRelatorio.funcionarios(empresaId, tipo, filtro), pagina)
+        return funcionarios.findAll(FiltrosRelatorio.funcionarios(escopo, tipo, filtro), pagina)
                 .map(tipo == TipoRelatorio.EPIS ? this::linhaEpis : this::linhaFuncionario);
     }
 

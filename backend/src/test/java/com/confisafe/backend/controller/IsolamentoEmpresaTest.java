@@ -7,6 +7,7 @@ import com.confisafe.backend.repository.EmpresaRepository;
 import com.confisafe.backend.repository.EpiRepository;
 import com.confisafe.backend.repository.FuncionarioRepository;
 import com.confisafe.backend.repository.UsuarioRepository;
+import com.confisafe.backend.security.AcessoOperacional;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -48,6 +49,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 class IsolamentoEmpresaTest {
 
+    private static final String UNIDADE = AcessoOperacional.CABECALHO_UNIDADE;
     private static final String FUNCIONARIOS = "/api/funcionarios";
     private static final String EPIS = "/api/epis";
     private static final String TREINAMENTOS = "/api/treinamentos";
@@ -344,6 +346,157 @@ class IsolamentoEmpresaTest {
                 .andExpect(jsonPath("$[0].funcionarios").value(500))
                 .andExpect(jsonPath("$[0].conformes").value(1))
                 .andExpect(jsonPath("$[0].alertas").value(499));
+    }
+
+    @Test
+    void unidadesSeparamPainelFuncionariosEpisTreinamentosERelatorios() throws Exception {
+        long unidade = criarUnidade(tokenA, "Filial Norte");
+        long outraEmpresa = criarUnidade(tokenB, "Filial Norte");
+
+        long matriz = criar(FUNCIONARIOS, tokenA, Map.of("nome", "Equipe Matriz", "cargo", "Operador", "area", "Setor Matriz"));
+        long filial = criarNaUnidade(FUNCIONARIOS, tokenA, unidade,
+                Map.of("nome", "Equipe Filial", "cargo", "Operador", "area", "Setor Filial"));
+        long epi = criarNaUnidade(EPIS, tokenA, unidade, Map.of("nome", "Capacete da filial"));
+        long treinamento = criarNaUnidade(TREINAMENTOS, tokenA, unidade, Map.of(
+                "funcionarioNome", "Equipe Filial", "funcionarioCargo", "Operador", "curso", "Curso da filial"));
+        criar(TREINAMENTOS, tokenA, Map.of(
+                "funcionarioNome", "Equipe Matriz", "funcionarioCargo", "Operador", "curso", "Curso da matriz"));
+
+        mvc.perform(get(FUNCIONARIOS).header(HttpHeaders.AUTHORIZATION, tokenA))
+                .andExpect(jsonPath("$[*].id").value(java.util.List.of((int) matriz)));
+        mvc.perform(get(FUNCIONARIOS + "/pagina").header(HttpHeaders.AUTHORIZATION, tokenA).header(UNIDADE, unidade))
+                .andExpect(jsonPath("$.totalRegistros").value(1))
+                .andExpect(jsonPath("$.registros[0].id").value(filial));
+        mvc.perform(get(FUNCIONARIOS + "/estatisticas").header(HttpHeaders.AUTHORIZATION, tokenA).header(UNIDADE, unidade))
+                .andExpect(jsonPath("$.total").value(1));
+        mvc.perform(get(EPIS + "/areas").header(HttpHeaders.AUTHORIZATION, tokenA).header(UNIDADE, unidade))
+                .andExpect(jsonPath("$[*].nome").value(java.util.List.of("Setor Filial")));
+        mvc.perform(get(EPIS).header(HttpHeaders.AUTHORIZATION, tokenA).header(UNIDADE, unidade))
+                .andExpect(jsonPath("$[*].id").value(java.util.List.of((int) epi)));
+        mvc.perform(get(TREINAMENTOS).header(HttpHeaders.AUTHORIZATION, tokenA).header(UNIDADE, unidade))
+                .andExpect(jsonPath("$[*].id").value(java.util.List.of((int) treinamento)));
+        mvc.perform(get(TREINAMENTOS + "/estatisticas").header(HttpHeaders.AUTHORIZATION, tokenA).header(UNIDADE, unidade))
+                .andExpect(jsonPath("$.total").value(1));
+
+        mvc.perform(get("/api/relatorios/setores").header(HttpHeaders.AUTHORIZATION, tokenA).header(UNIDADE, unidade))
+                .andExpect(jsonPath("$[0]").value("Setor Filial"));
+        mvc.perform(get("/api/relatorios/treinamentos").header(HttpHeaders.AUTHORIZATION, tokenA).header(UNIDADE, unidade))
+                .andExpect(jsonPath("$.registros[0][2]").value("Curso da filial"))
+                .andExpect(jsonPath("$.totalRegistros").value(1));
+        String csv = mvc.perform(get("/api/relatorios/funcionarios/csv")
+                        .header(HttpHeaders.AUTHORIZATION, tokenA).header(UNIDADE, unidade))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertThat(csv).contains("Equipe Filial").doesNotContain("Equipe Matriz");
+
+        mvc.perform(get(FUNCIONARIOS + "/" + matriz).header(HttpHeaders.AUTHORIZATION, tokenA).header(UNIDADE, unidade))
+                .andExpect(status().isNotFound());
+        mvc.perform(patch(FUNCIONARIOS + "/" + filial + "/status").header(HttpHeaders.AUTHORIZATION, tokenA))
+                .andExpect(status().isNotFound());
+        mvc.perform(delete(EPIS + "/" + epi).header(HttpHeaders.AUTHORIZATION, tokenA))
+                .andExpect(status().isNotFound());
+        mvc.perform(delete(TREINAMENTOS + "/" + treinamento).header(HttpHeaders.AUTHORIZATION, tokenA))
+                .andExpect(status().isNotFound());
+        mvc.perform(get(FUNCIONARIOS).header(HttpHeaders.AUTHORIZATION, tokenA).header(UNIDADE, outraEmpresa))
+                .andExpect(status().isForbidden());
+        mvc.perform(get(FUNCIONARIOS).header(HttpHeaders.AUTHORIZATION, tokenA).header(UNIDADE, unidade, outraEmpresa))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void perfilDeConsultaBloqueiaEscritaEExportacaoEAtribuicaoValeNaMesmaSessao() throws Exception {
+        long norte = criarUnidade(tokenA, "Norte");
+        long sul = criarUnidade(tokenA, "Sul");
+        long outro = criarUnidade(tokenB, "Unidade externa");
+        String email = UUID.randomUUID() + "@example.com";
+        var usuario = respostaJson(post("/api/acesso/usuarios").header(HttpHeaders.AUTHORIZATION, tokenA)
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of(
+                        "nome", "Usuária da filial", "email", email, "senha", SENHA_USUARIO,
+                        "unidadeId", norte, "perfil", "CONSULTA"))), 201);
+        assertThat(usuario.has("senha")).isFalse();
+        long id = usuario.required("id").asLong();
+        String token = entrar(email, SENHA_USUARIO);
+        long funcionario = criarNaUnidade(FUNCIONARIOS, tokenA, norte,
+                Map.of("nome", "Equipe Norte", "cargo", "Operador", "area", "Setor Norte"));
+
+        mvc.perform(get("/api/acesso/contexto").header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(jsonPath("$.perfil").value("CONSULTA"))
+                .andExpect(jsonPath("$.unidades.length()").value(1))
+                .andExpect(jsonPath("$.unidades[0].id").value(norte));
+        mvc.perform(get(FUNCIONARIOS).header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(jsonPath("$[0].id").value(funcionario));
+        mvc.perform(get(FUNCIONARIOS).header(HttpHeaders.AUTHORIZATION, token).header(UNIDADE, 0))
+                .andExpect(status().isForbidden());
+        mvc.perform(get(FUNCIONARIOS).header(HttpHeaders.AUTHORIZATION, token).header(UNIDADE, sul))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/relatorios/funcionarios").header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/relatorios/funcionarios/csv").header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(status().isForbidden());
+        mvc.perform(patch(FUNCIONARIOS + "/" + funcionario + "/status").header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(status().isForbidden());
+        mvc.perform(post(EPIS).header(HttpHeaders.AUTHORIZATION, token)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"nome\":\"Capacete\"}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(delete(TREINAMENTOS + "/1").header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/acesso/usuarios").header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(status().isForbidden());
+
+        String alterar = "/api/acesso/usuarios/" + id;
+        mvc.perform(put(alterar).header(HttpHeaders.AUTHORIZATION, tokenB).contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("unidadeId", outro, "perfil", "GESTOR"))))
+                .andExpect(status().isNotFound());
+        mvc.perform(put(alterar).header(HttpHeaders.AUTHORIZATION, tokenA).contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("unidadeId", outro, "perfil", "GESTOR"))))
+                .andExpect(status().isForbidden());
+        mvc.perform(put(alterar).header(HttpHeaders.AUTHORIZATION, tokenA).contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("unidadeId", sul, "perfil", "GESTOR"))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.perfil").value("GESTOR"));
+
+        mvc.perform(get(FUNCIONARIOS).header(HttpHeaders.AUTHORIZATION, token).header(UNIDADE, norte))
+                .andExpect(status().isForbidden());
+        mvc.perform(get(FUNCIONARIOS).header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(jsonPath("$.length()").value(0));
+        criar(FUNCIONARIOS, token, Map.of("nome", "Equipe Sul", "cargo", "Operador", "area", "Setor Sul"));
+        mvc.perform(get(FUNCIONARIOS).header(HttpHeaders.AUTHORIZATION, tokenA).header(UNIDADE, sul))
+                .andExpect(jsonPath("$[0].nome").value("Equipe Sul"));
+        mvc.perform(get("/api/relatorios/funcionarios/csv").header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void administracaoDeUnidadesEDeContasExigeAEmpresaResponsavel() throws Exception {
+        long unidade = criarUnidade(tokenA, "Operações");
+        long outra = criarUnidade(tokenB, "Operações");
+        mvc.perform(get("/api/acesso/contexto").header(HttpHeaders.AUTHORIZATION, tokenA))
+                .andExpect(jsonPath("$.perfil").value("ADMINISTRADOR"))
+                .andExpect(jsonPath("$.unidades.length()").value(2))
+                .andExpect(jsonPath("$.unidades[0].nome").value("Matriz"))
+                .andExpect(jsonPath("$.unidades[1].id").value(unidade));
+        mvc.perform(put("/api/acesso/unidades/" + outra).header(HttpHeaders.AUTHORIZATION, tokenA)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"nome\":\"Alterada\"}"))
+                .andExpect(status().isNotFound());
+        mvc.perform(put("/api/acesso/unidades/" + unidade).header(HttpHeaders.AUTHORIZATION, tokenA)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"nome\":\" Operações Sul \"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.nome").value("Operações Sul"));
+        mvc.perform(post("/api/acesso/unidades").header(HttpHeaders.AUTHORIZATION, tokenA)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"nome\":\"operações sul\"}"))
+                .andExpect(status().isConflict());
+        mvc.perform(post("/api/acesso/usuarios").header(HttpHeaders.AUTHORIZATION, tokenA)
+                        .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of(
+                                "nome", "Conta duplicada", "email", emailEmpresaA, "senha", SENHA_USUARIO,
+                                "unidadeId", 0, "perfil", "GESTOR"))))
+                .andExpect(status().isConflict());
+    }
+
+    private long criarUnidade(String token, String nome) throws Exception {
+        return criar("/api/acesso/unidades", token, Map.of("nome", nome));
+    }
+
+    private long criarNaUnidade(String path, String token, long unidade, Map<String, String> campos) throws Exception {
+        return respostaJson(post(path).header(HttpHeaders.AUTHORIZATION, token).header(UNIDADE, unidade)
+                    .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(campos)), 201)
+                .required("id").asLong();
     }
 
     private String cadastrarEmpresa() throws Exception {

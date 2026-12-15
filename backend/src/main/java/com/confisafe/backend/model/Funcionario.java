@@ -13,7 +13,10 @@ import org.hibernate.annotations.CreationTimestamp;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "funcionarios", indexes = @Index(name = "idx_funcionarios_empresa", columnList = "empresa_id"))
+@Table(name = "funcionarios", indexes = {
+        @Index(name = "idx_funcionarios_empresa", columnList = "empresa_id"),
+        @Index(name = "idx_funcionarios_empresa_unidade", columnList = "empresa_id, unidade_id")
+})
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -32,6 +35,13 @@ public class Funcionario {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "empresa_id", updatable = false, foreignKey = @ForeignKey(name = "fk_funcionarios_empresa"))
     private Empresa empresa;
+
+    @JsonIgnore
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "unidade_id", updatable = false, foreignKey = @ForeignKey(name = "fk_funcionarios_unidade"))
+    private Unidade unidade;
 
     @NotBlank(message = "Nome é obrigatório")
     @Column(nullable = false)

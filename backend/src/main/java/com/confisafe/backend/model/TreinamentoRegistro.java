@@ -12,7 +12,10 @@ import lombok.AllArgsConstructor;
 import java.time.LocalDate;
 
 @Entity
-@Table(name = "treinamentos", indexes = @Index(name = "idx_treinamentos_empresa", columnList = "empresa_id"))
+@Table(name = "treinamentos", indexes = {
+        @Index(name = "idx_treinamentos_empresa", columnList = "empresa_id"),
+        @Index(name = "idx_treinamentos_empresa_unidade", columnList = "empresa_id, unidade_id")
+})
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -30,6 +33,13 @@ public class TreinamentoRegistro {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "empresa_id", updatable = false, foreignKey = @ForeignKey(name = "fk_treinamentos_empresa"))
     private Empresa empresa;
+
+    @JsonIgnore
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "unidade_id", updatable = false, foreignKey = @ForeignKey(name = "fk_treinamentos_unidade"))
+    private Unidade unidade;
 
     @NotBlank(message = "Nome do funcionário é obrigatório")
     @Column(name = "funcionario_nome", nullable = false)

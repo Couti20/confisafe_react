@@ -2,6 +2,7 @@ import React, { lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import PrivateRoute from './components/PrivateRoute';
+import { ROUTES } from './config/constants';
 
 // =============================================================================
 // CSS GLOBAL (apenas o "shell" compartilhado por todas as telas).
@@ -29,6 +30,7 @@ const EPIs = lazy(() => import('./pages/EPIs'));
 const ControleAcesso = lazy(() => import('./pages/ControleAcesso'));
 const Treinamento = lazy(() => import('./pages/Treinamento'));
 const Relatorio = lazy(() => import('./pages/Relatorio'));
+const GestaoAcesso = lazy(() => import('./pages/GestaoAcesso'));
 const Configuracoes = lazy(() => import('./pages/Configuracoes'));
 const EsqueciSenha = lazy(() => import('./pages/EsqueciSenha'));
 const Servicos = lazy(() => import('./pages/Servicos'));
@@ -86,6 +88,8 @@ function App() {
           <Route path="/relatorio" element={<PrivateRoute><Relatorio /></PrivateRoute>} />
           <Route path="/configuracoes" element={<PrivateRoute><Configuracoes /></PrivateRoute>} />
           
+          <Route path={ROUTES.GESTAO_ACESSO} element={<PrivateRoute somenteAdministrador><GestaoAcesso /></PrivateRoute>} />
+
           {/* Rota padrão */}
           <Route path="/" element={<Navigate to="/servicos" replace />} />
 

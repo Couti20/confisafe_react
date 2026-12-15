@@ -4,6 +4,7 @@ import com.confisafe.backend.dto.FiltroRelatorio;
 import com.confisafe.backend.dto.TipoRelatorio;
 import com.confisafe.backend.model.Funcionario;
 import com.confisafe.backend.model.TreinamentoRegistro;
+import com.confisafe.backend.security.EscopoOperacional;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Predicate;
@@ -21,10 +22,10 @@ public final class FiltrosRelatorio {
 
     private FiltrosRelatorio() {}
 
-    public static Specification<Funcionario> funcionarios(Long empresaId, TipoRelatorio tipo, FiltroRelatorio filtro) {
+    public static Specification<Funcionario> funcionarios(EscopoOperacional escopo, TipoRelatorio tipo, FiltroRelatorio filtro) {
         return (root, query, cb) -> {
             List<Predicate> condicoes = new ArrayList<>();
-            condicoes.add(cb.equal(root.get("empresa").get("id"), empresaId));
+            condicoes.add(escopo.filtro(root, cb));
 
             if (filtro.setor() != null) {
                 condicoes.add(cb.equal(cb.lower(root.get("area")), filtro.setor().toLowerCase(Locale.ROOT)));
@@ -45,10 +46,10 @@ public final class FiltrosRelatorio {
         };
     }
 
-    public static Specification<TreinamentoRegistro> treinamentos(Long empresaId, FiltroRelatorio filtro, LocalDate hoje) {
+    public static Specification<TreinamentoRegistro> treinamentos(EscopoOperacional escopo, FiltroRelatorio filtro, LocalDate hoje) {
         return (root, query, cb) -> {
             List<Predicate> condicoes = new ArrayList<>();
-            condicoes.add(cb.equal(root.get("empresa").get("id"), empresaId));
+            condicoes.add(escopo.filtro(root, cb));
             if (filtro.de() != null) {
                 condicoes.add(cb.greaterThanOrEqualTo(root.get("dataConclusao"), filtro.de()));
             }

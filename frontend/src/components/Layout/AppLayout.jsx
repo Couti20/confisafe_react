@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import HeaderAuth from './HeaderAuth';
 import Sidebar from './Sidebar';
 import Footer from './Footer';
+import ContextoUnidade from './ContextoUnidade';
 
 /**
  * Layout padrão das páginas autenticadas.
@@ -30,6 +31,7 @@ const AppLayout = ({ className = '', children }) => {
         <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
         <main className="main-content">
+          <ContextoUnidade />
           {children}
         </main>
       </div>

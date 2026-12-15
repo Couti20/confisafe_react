@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import { useAcesso } from '../hooks/useAcesso';
 import AppLayout from '../components/Layout/AppLayout';
 import PageHeader from '../components/ui/PageHeader';
 import { Icon, ConfirmDialog, PageSkeleton, EmptyState } from '../components/ui';
@@ -22,6 +23,7 @@ const STATUS = {
 };
 
 const Treinamento = () => {
+  const { podeGerir } = useAcesso();
   const [params, setParams] = useSearchParams();
   const [form, setForm] = useState(null);
   const [salvando, setSalvando] = useState(false);
@@ -87,10 +89,11 @@ const Treinamento = () => {
 
   return (
     <AppLayout className="page-treinamento">
-      <PageHeader title="Treinamentos" description="Registre capacitações concluídas e acompanhe a validade de cada uma.">
-        <button type="button" onClick={abrirFormulario} disabled={loading || Boolean(error) || Boolean(form)}>
+      <PageHeader title="Treinamentos" description={podeGerir ? "Registre capacitações concluídas e acompanhe sua validade."
+        : "Consulte as capacitações registradas nesta unidade e suas validades."}>
+        {podeGerir && <button type="button" onClick={abrirFormulario} disabled={loading || Boolean(error) || Boolean(form)}>
           <Icon name="plus" size={17} /> Novo treinamento
-        </button>
+        </button>}
       </PageHeader>
 
       {form && (
@@ -138,7 +141,7 @@ const Treinamento = () => {
                 <thead>
                   <tr>
                     <th scope="col">Funcionário</th><th scope="col">Curso</th><th scope="col">Conclusão</th>
-                    <th scope="col">Validade</th><th scope="col">Status</th><th scope="col">Ações</th>
+                    <th scope="col">Validade</th><th scope="col">Status</th>{podeGerir && <th scope="col">Ações</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -153,9 +156,9 @@ const Treinamento = () => {
                         <td>{treinamento.dataConclusao || '—'}</td>
                         <td>{treinamento.validade || '—'}</td>
                         <td><span className={`badge badge-${status?.cor ?? 'warning'}`}>{status?.rotulo ?? 'Sem status'}</span></td>
-                        <td><button type="button" className="btn-icon btn-icon-danger"
+                        {podeGerir && <td><button type="button" className="btn-icon btn-icon-danger"
                           aria-label={`Excluir treinamento de ${treinamento.funcionarioNome}`}
-                          onClick={() => setTreinamentoExcluir(treinamento)}><Icon name="trash" size={16} /></button></td>
+                          onClick={() => setTreinamentoExcluir(treinamento)}><Icon name="trash" size={16} /></button></td>}
                       </tr>
                     );
                   })}
