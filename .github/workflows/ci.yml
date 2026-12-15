@@ -50,3 +50,54 @@ jobs:
           cache-dependency-path: backend/pom.xml
       - name: Empacotar Spring Boot e rodar testes
         run: mvn --batch-mode --no-transfer-progress verify
+
+  mysql-upgrade:
+    name: Atualização de banco no MySQL 8
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root-temporario
+          MYSQL_DATABASE: confisafe_upgrade
+          MYSQL_USER: confisafe_ci
+          MYSQL_PASSWORD: senha-temporaria
+        ports:
+          - 3306/tcp
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 --silent"
+          --health-interval=5s
+          --health-timeout=4s
+          --health-retries=20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Obter a última versão anterior a unidades e perfis
+        uses: actions/checkout@v6
+        with:
+          ref: c22d0ce4abfc81c029fd1f8cff95a1cf349d4669
+          path: versao-anterior
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: |
+            backend/pom.xml
+            versao-anterior/backend/pom.xml
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Empacotar as duas versões
+        run: |
+          mvn --batch-mode --no-transfer-progress -f versao-anterior/backend/pom.xml -DskipTests package
+          mvn --batch-mode --no-transfer-progress -f backend/pom.xml -DskipTests package
+      - name: Atualizar a mesma base e conferir os dados
+        env:
+          MYSQL_PORT: ${{ job.services.mysql.ports[3306] }}
+          MYSQL_CONTAINER: ${{ job.services.mysql.id }}
+        run: node backend/scripts/testar-atualizacao-mysql.mjs versao-anterior/backend/target/backend-1.0.0.jar backend/target/backend-1.0.0.jar
