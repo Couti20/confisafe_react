@@ -48,6 +48,8 @@ A unidade exibida no topo das telas determina os registros consultados e onde no
 
 Em uma instalação existente, faça backup e teste a atualização em uma cópia do MySQL. Com a configuração atual, o Hibernate cria a tabela de unidades, os vínculos opcionais nos registros e o campo de perfil nos usuários.
 
+No GitHub Actions, a verificação **Atualização de banco no MySQL 8** monta um banco temporário com dados fictícios na versão anterior a unidades e perfis. Ela sobe a versão atual no mesmo banco e verifica a preservação dos registros e do acesso à Matriz, a separação entre empresa e filial e a persistência após reiniciar.
+
 ## Atualizar um banco existente
 
 Funcionários, EPIs e treinamentos aparecem somente para a empresa vinculada ao registro. Uma empresa nova começa com esses módulos vazios. Em instalações que já têm dados, os registros existentes ficam guardados no banco e reaparecem quando o vínculo for confirmado.
