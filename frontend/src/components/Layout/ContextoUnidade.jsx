@@ -3,7 +3,6 @@ import { useLocation } from 'react-router-dom';
 import { ROUTES } from '../../config/constants';
 import { useAcesso } from '../../hooks/useAcesso';
 import { PERFIS } from '../../services/acessoService';
-import '../../styles/contexto-unidade.css';
 
 export default function ContextoUnidade() {
   const { empresa, unidade, unidades, perfil, administrador, selecionar } = useAcesso();
