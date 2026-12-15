@@ -34,6 +34,20 @@ Para oferecer contato por e-mail na página pública, adicione `REACT_APP_CONTAC
 
 Abra **Relatórios** e escolha Funcionários, Conformidade de EPIs ou Treinamentos. O período considera a data de cadastro dos funcionários ou a data de conclusão dos treinamentos. EPIs mostram as conferências atuais por setor. **Baixar CSV** exporta todos os registros dos filtros aplicados, mesmo quando a tela tem várias páginas.
 
+## Administrar unidades e acessos
+
+Abra **Unidades e acessos** com a conta principal da empresa. A Matriz está disponível desde o início. Cadastre as filiais, crie contas de usuário com uma senha inicial de pelo menos 12 caracteres e atribua uma unidade e um perfil a cada conta.
+
+| Perfil | Acesso |
+| --- | --- |
+| Administrador | Conta principal da empresa. Pode trocar de unidade, gerenciar unidades e contas, editar registros e exportar CSV. |
+| Gestor | Consulta, edição de registros e exportação de CSV na unidade atribuída. |
+| Consulta | Leitura do painel, das listagens e dos relatórios na unidade atribuída. |
+
+A unidade exibida no topo das telas determina os registros consultados e onde novos registros são criados. Os registros anteriores já vinculados à empresa e as contas existentes com vínculo de empresa entram na Matriz. As contas vinculadas conservam acesso de Gestor até que a conta principal altere o perfil ou a unidade. A mudança de perfil passa a valer na próxima requisição. Quem estiver com outra unidade aberta deve recarregar a página para ver o novo vínculo.
+
+Em uma instalação existente, faça backup e teste a atualização em uma cópia do MySQL. Com a configuração atual, o Hibernate cria a tabela de unidades, os vínculos opcionais nos registros e o campo de perfil nos usuários.
+
 ## Atualizar um banco existente
 
 Funcionários, EPIs e treinamentos aparecem somente para a empresa vinculada ao registro. Uma empresa nova começa com esses módulos vazios. Em instalações que já têm dados, os registros existentes ficam guardados no banco e reaparecem quando o vínculo for confirmado.

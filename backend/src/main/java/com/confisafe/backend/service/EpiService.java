@@ -4,7 +4,7 @@ import com.confisafe.backend.dto.EpiRequest;
 import com.confisafe.backend.model.Epi;
 import com.confisafe.backend.repository.EpiRepository;
 import com.confisafe.backend.repository.FuncionarioRepository;
-import com.confisafe.backend.security.ContaAtual;
+import com.confisafe.backend.security.AcessoOperacional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,7 +18,7 @@ import java.util.Map;
 public class EpiService {
 
     @Autowired
-    private ContaAtual contaAtual;
+    private AcessoOperacional acesso;
 
     @Autowired
     private EpiRepository epiRepository;
@@ -27,24 +27,27 @@ public class EpiService {
     private FuncionarioRepository funcionarioRepository;
 
     public List<Epi> listarTodos() {
-        return epiRepository.findAllByEmpresaId(contaAtual.empresaDaConta().getId());
+        var escopo = acesso.consulta();
+        return epiRepository.findAllByEmpresaIdAndUnidade(escopo.empresaId(), escopo.unidade());
     }
 
     public Epi criar(EpiRequest req) {
         Epi epi = new Epi();
-        epi.setEmpresa(contaAtual.empresaDaConta());
+        var escopo = acesso.edicao();
+        epi.setEmpresa(escopo.empresa());
+        epi.setUnidade(escopo.unidade());
         aplicarRequest(epi, req);
         return epiRepository.save(epi);
     }
 
     public Epi atualizar(Long id, EpiRequest req) {
-        Epi epi = buscarDaEmpresa(id);
+        Epi epi = buscarParaEdicao(id);
         aplicarRequest(epi, req);
         return epiRepository.save(epi);
     }
 
     public void excluir(Long id) {
-        epiRepository.delete(buscarDaEmpresa(id));
+        epiRepository.delete(buscarParaEdicao(id));
     }
 
     /**
@@ -53,7 +56,8 @@ public class EpiService {
      */
     @Transactional(readOnly = true)
     public List<Map<String, Object>> listarAreas() {
-        var setores = funcionarioRepository.contarConformidadePorSetor(contaAtual.empresaDaConta().getId());
+        var escopo = acesso.consulta();
+        var setores = funcionarioRepository.contarConformidadePorSetor(escopo.empresaId(), escopo.unidade());
         List<Map<String, Object>> resultado = new ArrayList<>();
         int id = 1;
         for (var setor : setores) {
@@ -72,8 +76,9 @@ public class EpiService {
         return resultado;
     }
 
-    private Epi buscarDaEmpresa(Long id) {
-        return epiRepository.findByIdAndEmpresaId(id, contaAtual.empresaDaConta().getId())
+    private Epi buscarParaEdicao(Long id) {
+        var escopo = acesso.edicao();
+        return epiRepository.findByIdAndEmpresaIdAndUnidade(id, escopo.empresaId(), escopo.unidade())
                 .orElseThrow(() -> new IllegalArgumentException("EPI não encontrado: " + id));
     }
 

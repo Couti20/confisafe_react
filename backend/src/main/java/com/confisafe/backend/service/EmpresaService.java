@@ -3,6 +3,7 @@ package com.confisafe.backend.service;
 import com.confisafe.backend.dto.CadastroEmpresaRequest;
 import com.confisafe.backend.model.Empresa;
 import com.confisafe.backend.repository.EmpresaRepository;
+import com.confisafe.backend.repository.UsuarioRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -15,6 +16,9 @@ public class EmpresaService {
     private EmpresaRepository empresaRepository;
 
     @Autowired
+    private UsuarioRepository usuarioRepository;
+
+    @Autowired
     private PasswordEncoder passwordEncoder;
 
     @Transactional
@@ -25,7 +29,8 @@ public class EmpresaService {
         }
 
         // Validar e-mail duplicado
-        if (empresaRepository.existsByEmailCorporativo(request.getEmailCorporativo())) {
+        if (empresaRepository.existsByEmailCorporativoIgnoreCase(request.getEmailCorporativo())
+                || usuarioRepository.existsByEmailIgnoreCase(request.getEmailCorporativo())) {
             throw new RuntimeException("E-mail já cadastrado");
         }
 

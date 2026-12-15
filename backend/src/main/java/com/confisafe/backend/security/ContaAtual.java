@@ -28,19 +28,6 @@ public class ContaAtual {
         throw new AccessDeniedException("Conta não autenticada.");
     }
 
-    public Empresa empresaDaConta() {
-        ContaAutenticada conta = identidade();
-        if (conta.tipo() == ContaAutenticada.Tipo.EMPRESA) {
-            return carregarEmpresa(conta);
-        }
-
-        Empresa empresa = carregarUsuario(conta).getEmpresa();
-        if (empresa == null) {
-            throw new AccessDeniedException("Conta sem vínculo com uma empresa.");
-        }
-        return empresa;
-    }
-
     public Empresa carregarEmpresa(ContaAutenticada conta) {
         if (conta.tipo() != ContaAutenticada.Tipo.EMPRESA) {
             throw new AccessDeniedException("Tipo de conta inválido.");

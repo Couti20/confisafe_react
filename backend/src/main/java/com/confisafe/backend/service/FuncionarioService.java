@@ -4,7 +4,8 @@ import com.confisafe.backend.dto.FuncionarioRequest;
 import com.confisafe.backend.dto.FuncionarioResponse;
 import com.confisafe.backend.model.Funcionario;
 import com.confisafe.backend.repository.FuncionarioRepository;
-import com.confisafe.backend.security.ContaAtual;
+import com.confisafe.backend.security.AcessoOperacional;
+import com.confisafe.backend.security.EscopoOperacional;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -24,25 +25,26 @@ import java.util.stream.Collectors;
 public class FuncionarioService {
 
     @Autowired
-    private ContaAtual contaAtual;
+    private AcessoOperacional acesso;
 
     @Autowired
     private FuncionarioRepository repository;
 
     public List<FuncionarioResponse> listarTodos() {
-        return repository.findAllByEmpresaId(contaAtual.empresaDaConta().getId()).stream()
+        var escopo = acesso.consulta();
+        return repository.findAllByEmpresaIdAndUnidade(escopo.empresaId(), escopo.unidade()).stream()
                 .map(FuncionarioResponse::from)
                 .collect(Collectors.toList());
     }
 
     @Transactional(readOnly = true)
     public PaginaFuncionarios listarPagina(String busca, String status, String setor, int pagina, int tamanho) {
-        Long empresaId = contaAtual.empresaDaConta().getId();
+        var escopo = acesso.consulta();
         String termo = busca.strip().toLowerCase(Locale.ROOT);
         String padrao = "%" + termo.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
         Specification<Funcionario> filtros = (root, query, cb) -> {
             var condicoes = new ArrayList<Predicate>();
-            condicoes.add(cb.equal(root.get("empresa").get("id"), empresaId));
+            condicoes.add(escopo.filtro(root, cb));
             if (!termo.isEmpty()) {
                 condicoes.add(cb.or(
                         cb.like(cb.lower(root.get("nome")), padrao, '!'),
@@ -68,29 +70,31 @@ public class FuncionarioService {
     public record PaginaFuncionarios(List<FuncionarioResponse> registros, long totalRegistros, int totalPaginas) {}
 
     public FuncionarioResponse buscarPorId(Long id) {
-        Funcionario f = buscarDaEmpresa(id);
+        Funcionario f = buscarNaUnidade(id, acesso.consulta());
         return FuncionarioResponse.from(f);
     }
 
     public FuncionarioResponse criar(FuncionarioRequest req) {
         Funcionario f = new Funcionario();
-        f.setEmpresa(contaAtual.empresaDaConta());
+        var escopo = acesso.edicao();
+        f.setEmpresa(escopo.empresa());
+        f.setUnidade(escopo.unidade());
         aplicarRequest(f, req);
         return FuncionarioResponse.from(repository.save(f));
     }
 
     public FuncionarioResponse atualizar(Long id, FuncionarioRequest req) {
-        Funcionario f = buscarDaEmpresa(id);
+        Funcionario f = buscarNaUnidade(id, acesso.edicao());
         aplicarRequest(f, req);
         return FuncionarioResponse.from(repository.save(f));
     }
 
     public void excluir(Long id) {
-        repository.delete(buscarDaEmpresa(id));
+        repository.delete(buscarNaUnidade(id, acesso.edicao()));
     }
 
     public FuncionarioResponse alternarStatus(Long id) {
-        Funcionario f = buscarDaEmpresa(id);
+        Funcionario f = buscarNaUnidade(id, acesso.edicao());
         f.setStatus(f.getStatus() == Funcionario.StatusFuncionario.ATIVO
                 ? Funcionario.StatusFuncionario.BLOQUEADO
                 : Funcionario.StatusFuncionario.ATIVO);
@@ -98,16 +102,16 @@ public class FuncionarioService {
     }
 
     public Map<String, Long> estatisticas() {
-        Long empresaId = contaAtual.empresaDaConta().getId();
+        var escopo = acesso.consulta();
         return Map.of(
-                "total", repository.countByEmpresaId(empresaId),
-                "ativos", repository.countByEmpresaIdAndStatus(empresaId, Funcionario.StatusFuncionario.ATIVO),
-                "bloqueados", repository.countByEmpresaIdAndStatus(empresaId, Funcionario.StatusFuncionario.BLOQUEADO)
+                "total", repository.countByEmpresaIdAndUnidade(escopo.empresaId(), escopo.unidade()),
+                "ativos", repository.countByEmpresaIdAndUnidadeAndStatus(escopo.empresaId(), escopo.unidade(), Funcionario.StatusFuncionario.ATIVO),
+                "bloqueados", repository.countByEmpresaIdAndUnidadeAndStatus(escopo.empresaId(), escopo.unidade(), Funcionario.StatusFuncionario.BLOQUEADO)
         );
     }
 
-    private Funcionario buscarDaEmpresa(Long id) {
-        return repository.findByIdAndEmpresaId(id, contaAtual.empresaDaConta().getId())
+    private Funcionario buscarNaUnidade(Long id, EscopoOperacional escopo) {
+        return repository.findByIdAndEmpresaIdAndUnidade(id, escopo.empresaId(), escopo.unidade())
                 .orElseThrow(() -> new IllegalArgumentException("Funcionário não encontrado: " + id));
     }
 

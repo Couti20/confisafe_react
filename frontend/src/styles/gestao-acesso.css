@@ -1,0 +1,110 @@
+.gestao-acesso-paineis {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) minmax(0, 2fr);
+  align-items: start;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.gestao-acesso-cartao {
+  min-width: 0;
+  padding: clamp(14px, 2.5vw, 24px);
+  border: 1px solid var(--gestao-borda);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--gestao-texto);
+}
+
+.gestao-acesso-cabecalho,
+.gestao-acesso-cartao li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.gestao-acesso-cartao ul {
+  padding: 0;
+  margin: 14px 0 0;
+  list-style: none;
+}
+
+.gestao-acesso-cartao li {
+  padding: 12px 0;
+  border-top: 1px solid var(--gestao-borda);
+  overflow-wrap: anywhere;
+}
+
+.gestao-acesso-cartao li span {
+  display: block;
+  font-size: 0.875rem;
+}
+
+.gestao-acesso-cartao p,
+.gestao-acesso-cartao li span {
+  color: var(--gestao-texto-suave);
+}
+
+.gestao-acesso-cartao button,
+.gestao-acesso-modal .modal-footer button {
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid #a0b3bc;
+  border-radius: 7px;
+  background: #fff;
+  color: var(--gestao-texto);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.gestao-acesso-cartao .gestao-acesso-acao,
+.gestao-acesso-modal .modal-footer .gestao-acesso-acao {
+  border-color: var(--gestao-acao);
+  background: var(--gestao-acao);
+  color: #fff;
+}
+
+.gestao-acesso-cartao button:disabled,
+.gestao-acesso-modal button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.gestao-acesso-modal form,
+.gestao-acesso-modal label {
+  display: grid;
+  gap: 8px;
+}
+
+.gestao-acesso-modal form {
+  gap: 14px;
+}
+
+.gestao-acesso-modal form input,
+.gestao-acesso-modal form select {
+  width: 100%;
+  min-height: 42px;
+  padding: 7px 10px;
+  border: 1px solid #98abae;
+  border-radius: 6px;
+  background: #fff;
+  color: var(--gestao-texto);
+  font: inherit;
+}
+
+.gestao-acesso-mensagem {
+  margin-top: 12px;
+  color: var(--gestao-acao);
+}
+
+.gestao-acesso-erro {
+  color: #a12b34;
+}
+
+@media (max-width: 820px) {
+  .gestao-acesso-paineis {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

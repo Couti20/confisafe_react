@@ -14,4 +14,5 @@ public interface EmpresaRepository extends JpaRepository<Empresa, Long> {
     boolean existsByCnpj(String cnpj);
     boolean existsByEmailCorporativo(String email);
     boolean existsByCpf(String cpf);
+    boolean existsByEmailCorporativoIgnoreCase(String email);
 }

@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { useAcesso } from '../hooks/useAcesso';
 import AppLayout from '../components/Layout/AppLayout';
 import PageHeader from '../components/ui/PageHeader';
 import { Icon } from '../components/ui';
@@ -45,6 +46,10 @@ function baixarArquivo(blob, tipo) {
 }
 
 const Relatorio = () => {
+  const { podeGerir } = useAcesso();
+  const requisicaoCsv = useRef(null);
+  useEffect(() => () => requisicaoCsv.current?.abort(), []);
+
   const [consulta, setConsulta] = useState({ tipo: 'funcionarios', filtros: {}, pagina: 1 });
   const [filtros, setFiltros] = useState(FILTROS_VAZIOS);
   const [resultado, setResultado] = useState(null);
@@ -127,23 +132,26 @@ const Relatorio = () => {
   }
 
   async function exportar() {
-    if (exportando || carregando || filtrosPendentes || !dados?.totalRegistros) return;
+    if (!podeGerir || exportando || carregando || filtrosPendentes || !dados?.totalRegistros) return;
     setExportando(true);
     setErroExportacao('');
+    const requisicao = new AbortController();
+    requisicaoCsv.current = requisicao;
     try {
-      const arquivo = await relatorioService.exportarCsv(consulta.tipo, consulta.filtros);
-      baixarArquivo(arquivo, consulta.tipo);
+      const arquivo = await relatorioService.exportarCsv(consulta.tipo, consulta.filtros, requisicao.signal);
+      if (!requisicao.signal.aborted) baixarArquivo(arquivo, consulta.tipo);
     } catch {
-      setErroExportacao('Não foi possível baixar o CSV. Tente novamente.');
+      if (!requisicao.signal.aborted) setErroExportacao('Não foi possível baixar o CSV. Tente novamente.');
     } finally {
-      setExportando(false);
+      if (!requisicao.signal.aborted) setExportando(false);
     }
   }
 
   return (
     <AppLayout className="page-relatorio">
       <div className="relatorios-gestao">
-        <PageHeader title="Relatórios de gestão" description="Consulte os registros da sua empresa e baixe os resultados em CSV." />
+        <PageHeader title="Relatórios de gestão" description={podeGerir ? "Consulte os registros desta unidade e baixe os resultados em CSV."
+          : "Consulte os registros desta unidade."} />
 
         <nav className="relatorios-tipos" aria-label="Tipos de relatório">
           {Object.entries(RELATORIOS).map(([tipo, item]) => (
@@ -209,13 +217,13 @@ const Relatorio = () => {
               <h3 id="relatorios-resultados">{relatorio.titulo}</h3>
               {dados && <p role="status">{numero.format(dados.totalRegistros)} {dados.totalRegistros === 1 ? 'registro encontrado' : 'registros encontrados'}</p>}
             </div>
-            <button type="button" className="relatorios-secundario" onClick={exportar}
+            {podeGerir && <button type="button" className="relatorios-secundario" onClick={exportar}
               disabled={exportando || carregando || filtrosPendentes || !dados?.totalRegistros}>
               <Icon name="download" size={17} /> {exportando ? 'Preparando…' : 'Baixar CSV'}
-            </button>
+            </button>}
           </header>
 
-          {filtrosPendentes && <p className="relatorios-nota" role="status">Aplique os filtros para atualizar a tabela e o CSV.</p>}
+          {filtrosPendentes && <p className="relatorios-nota" role="status">Aplique os filtros para atualizar os resultados.</p>}
           {erroExportacao && <p className="relatorios-erro" role="alert">{erroExportacao}</p>}
 
           {carregando ? <p className="relatorios-nota" role="status">Carregando registros…</p> : resposta.erro ? (

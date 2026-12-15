@@ -1,7 +1,8 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { STORAGE_KEYS } from '../../config/constants';
+import { ROUTES, STORAGE_KEYS } from '../../config/constants';
 import { Icon } from '../ui';
+import { useAcesso } from '../../hooks/useAcesso';
 
 const NAV_LINKS = [
   { path: '/inicial',         label: 'Painel Inicial',      icon: 'home'      },
@@ -9,11 +10,15 @@ const NAV_LINKS = [
   { path: '/epis',            label: 'Conformidade de EPIs',  icon: 'shield'    },
   { path: '/treinamento',     label: 'Treinamentos',        icon: 'book-open' },
   { path: '/relatorio',       label: 'Relatórios',          icon: 'activity'  },
+  { path: ROUTES.GESTAO_ACESSO, label: 'Unidades e acessos',  icon: 'users', administrador: true },
   { path: '/configuracoes',   label: 'Configurações',      icon: 'user', mobile: true },
 ];
 
 const Sidebar = ({ isOpen, onClose }) => {
   const location = useLocation();
+  const { administrador, unidade } = useAcesso();
+  const links = NAV_LINKS.filter((link) => (unidade || link.path === ROUTES.CONFIGURACOES)
+    && (!link.administrador || administrador));
   const userEmail = sessionStorage.getItem(STORAGE_KEYS.USER_EMAIL) || '';
   const userName = userEmail.split('@')[0] || 'Usuário';
   const initials = userName.split('.').map((p) => p[0]?.toUpperCase() ?? '').join('').slice(0, 2) || 'U';
@@ -26,7 +31,7 @@ const Sidebar = ({ isOpen, onClose }) => {
       </div>
 
       <nav className="sidebar-nav">
-        {NAV_LINKS.map((link) => (
+        {links.map((link) => (
           <Link
             key={link.path}
             to={link.path}

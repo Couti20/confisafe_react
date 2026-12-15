@@ -11,5 +11,8 @@ import java.util.Optional;
 public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     Optional<Usuario> findByEmail(String email);
     boolean existsByEmail(String email);
+    boolean existsByEmailIgnoreCase(String email);
+    List<Usuario> findAllByEmpresaIdOrderByNomeCompletoAscIdAsc(Long empresaId);
+    Optional<Usuario> findByIdAndEmpresaId(Long id, Long empresaId);
     List<Usuario> findByDepartamento(String departamento);
 }

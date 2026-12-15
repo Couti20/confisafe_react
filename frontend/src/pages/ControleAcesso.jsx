@@ -5,6 +5,7 @@ import React, { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { useSearchParams } from 'react-router-dom';
 
+import { useAcesso } from '../hooks/useAcesso';
 import AppLayout from '../components/Layout/AppLayout';
 import PageHeader from '../components/ui/PageHeader';
 import { Icon, Modal, StatCard, Pagination, ConfirmDialog, EmptyState } from '../components/ui';
@@ -22,6 +23,7 @@ const FUNCIONARIO_VAZIO = {
 };
 
 const ControleAcesso = () => {
+  const { podeGerir } = useAcesso();
   // ==========================================================================
   // ESTADOS DO COMPONENTE
   // ==========================================================================
@@ -213,10 +215,12 @@ const ControleAcesso = () => {
 
   return (
     <AppLayout className="page-controle-acesso">
-      <PageHeader title="Controle de Acesso" description="Cadastre funcionários, confira seus EPIs e gerencie permissões de acesso.">
-        <button type="button" onClick={() => handleOpenModal(null)}>
+      <PageHeader title="Controle de Acesso" description={podeGerir
+        ? "Cadastre funcionários, confira seus EPIs e gerencie permissões de acesso."
+        : "Consulte os funcionários cadastrados nesta unidade."}>
+        {podeGerir && <button type="button" onClick={() => handleOpenModal(null)}>
           <Icon name="plus" size={18} /> Adicionar Funcionário
-        </button>
+        </button>}
       </PageHeader>
 
       {/* Cards de estatísticas */}
@@ -325,12 +329,12 @@ const ControleAcesso = () => {
                         <div className="action-buttons">
                           <button
                             className="action-btn action-btn-view"
-                            title="Ver detalhes"
+                            aria-label="Ver detalhes" title="Ver detalhes"
                             onClick={() => handleViewDetails(emp)}
                           >
                             <Icon name="eye" size={16} />
                           </button>
-                          {emp.status === 'bloqueado' ? (
+                          {podeGerir && (emp.status === 'bloqueado' ? (
                             <button
                               className="action-btn action-btn-success"
                               title="Liberar"
@@ -346,14 +350,14 @@ const ControleAcesso = () => {
                             >
                               <Icon name="edit" size={16} />
                             </button>
-                          )}
-                          <button
+                          ))}
+                          {podeGerir && <button
                             className="action-btn action-btn-delete"
                             title="Excluir"
                             onClick={() => handleDelete(emp.id)}
                           >
                             <Icon name="trash" size={16} />
-                          </button>
+                          </button>}
                         </div>
                       </td>
                     </tr>
@@ -498,7 +502,7 @@ const ControleAcesso = () => {
               <button className="btn btn-secondary" onClick={handleCloseDetailsModal}>
                 Fechar
               </button>
-              <button
+              {podeGerir && <button
                 className="btn btn-primary"
                 onClick={() => {
                   handleCloseDetailsModal();
@@ -507,7 +511,7 @@ const ControleAcesso = () => {
               >
                 <Icon name="edit" size={16} />
                 Editar
-              </button>
+              </button>}
             </>
           }
         >

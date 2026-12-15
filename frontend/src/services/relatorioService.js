@@ -7,8 +7,8 @@ const relatorioService = {
     await api.get(`/relatorios/${tipo}`, { params: { ...filtros, pagina }, signal })
   ).data,
 
-  exportarCsv: async (tipo, filtros) => (
-    await api.get(`/relatorios/${tipo}/csv`, { params: filtros, responseType: 'blob' })
+  exportarCsv: async (tipo, filtros, signal) => (
+    await api.get(`/relatorios/${tipo}/csv`, { params: filtros, responseType: 'blob', signal })
   ).data,
 };
 

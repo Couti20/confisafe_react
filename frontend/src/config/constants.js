@@ -17,6 +17,7 @@ export const STORAGE_KEYS = {
   TOKEN: 'confisafe_token',
   USER_EMAIL: 'confisafe_logged_email',
   USER_DATA: 'confisafe_user_data',
+  UNIDADE: 'confisafe_unidade',
 };
 
 // Rotas da aplicação em um só lugar, para navegação consistente.
@@ -34,4 +35,5 @@ export const ROUTES = {
   TREINAMENTO: '/treinamento',
   RELATORIO: '/relatorio',
   CONFIGURACOES: '/configuracoes',
+  GESTAO_ACESSO: '/gestao-acesso',
 };
