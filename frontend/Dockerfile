@@ -8,7 +8,10 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm install --legacy-peer-deps
 COPY . .
-ENV REACT_APP_API_URL=http://localhost:8080/api
+ARG REACT_APP_API_URL=http://localhost:8080/api
+ARG REACT_APP_CONTACT_EMAIL=
+ENV REACT_APP_API_URL=${REACT_APP_API_URL}
+ENV REACT_APP_CONTACT_EMAIL=${REACT_APP_CONTACT_EMAIL}
 RUN npm run build
 
 # STAGE 2: NGINX

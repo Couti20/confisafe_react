@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import AppLayout from '../components/Layout/AppLayout';
+import PageHeader from '../components/ui/PageHeader';
 import { Icon } from '../components/ui';
 import relatorioService from '../services/relatorioService';
 import '../styles/relatorio.css';
@@ -142,12 +143,7 @@ const Relatorio = () => {
   return (
     <AppLayout className="page-relatorio">
       <div className="relatorios-gestao">
-        <header className="relatorios-cabecalho">
-          <div>
-            <h2>Relatórios de gestão</h2>
-            <p>Consulte os registros da sua empresa e baixe os resultados em CSV.</p>
-          </div>
-        </header>
+        <PageHeader title="Relatórios de gestão" description="Consulte os registros da sua empresa e baixe os resultados em CSV." />
 
         <nav className="relatorios-tipos" aria-label="Tipos de relatório">
           {Object.entries(RELATORIOS).map(([tipo, item]) => (

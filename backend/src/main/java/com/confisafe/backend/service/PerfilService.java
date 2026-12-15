@@ -37,7 +37,12 @@ public class PerfilService {
         if (conta.tipo() == ContaAutenticada.Tipo.EMPRESA) {
             Empresa empresa = contaAtual.carregarEmpresa(conta);
             empresa.setNomeResponsavel(req.getNomeCompleto());
-            if (req.getTelefone() != null) empresa.setTelefone(req.getTelefone());
+            if (req.getTelefone() != null) {
+                if (req.getTelefone().isBlank() || req.getTelefone().length() > 32) {
+                    throw new IllegalArgumentException("Informe o telefone da empresa com até 32 caracteres.");
+                }
+                empresa.setTelefone(req.getTelefone());
+            }
             if (req.getRamal() != null) empresa.setRamal(req.getRamal());
             if (req.getDepartamento() != null) empresa.setDepartamento(req.getDepartamento());
             return paraDto(empresa);
@@ -77,6 +82,7 @@ public class PerfilService {
         dto.setCargo(empresa.getCargo());
         dto.setDepartamento(empresa.getDepartamento());
         dto.setTelefone(empresa.getTelefone());
+        dto.setRamal(empresa.getRamal());
         return dto;
     }
 
@@ -88,6 +94,7 @@ public class PerfilService {
         dto.setCargo(usuario.getCargo());
         dto.setDepartamento(usuario.getDepartamento());
         dto.setTelefone(usuario.getTelefone());
+        dto.setRamal(usuario.getRamal());
         return dto;
     }
 }

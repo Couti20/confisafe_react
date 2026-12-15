@@ -1739,3 +1739,7 @@
   max-width: 100%;
   overflow-x: auto;
 }
+
+.page-epis .gestao-cabecalho {
+  margin-bottom: 20px;
+}

@@ -26,6 +26,10 @@ A interface fica em [localhost:3000](http://localhost:3000). Para executar o Spr
 
 ---
 
+## Configurar o contato da instalação
+
+Para oferecer contato por e-mail na página pública, adicione `REACT_APP_CONTACT_EMAIL` ao `.env` com o endereço autorizado da instalação e gere novamente a imagem do frontend com `docker compose up -d --build frontend`. O link abre o aplicativo de e-mail do visitante.
+
 ## Consultar e exportar relatórios
 
 Abra **Relatórios** e escolha Funcionários, Conformidade de EPIs ou Treinamentos. O período considera a data de cadastro dos funcionários ou a data de conclusão dos treinamentos. EPIs mostram as conferências atuais por setor. **Baixar CSV** exporta todos os registros dos filtros aplicados, mesmo quando a tela tem várias páginas.

@@ -1089,3 +1089,7 @@
   max-width: 100%;
   overflow-x: auto;
 }
+
+.page-treinamento .gestao-cabecalho {
+  margin-bottom: 20px;
+}

@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import { useSearchParams } from 'react-router-dom';
 
 import AppLayout from '../components/Layout/AppLayout';
+import PageHeader from '../components/ui/PageHeader';
 import { Icon, Modal, StatCard, Pagination, ConfirmDialog, PageSkeleton, EmptyState } from '../components/ui';
 import { useEmployees, useDebounce } from '../hooks';
 
@@ -232,21 +233,11 @@ const ControleAcesso = () => {
 
   return (
     <AppLayout className="page-controle-acesso">
-      {/* Cabeçalho da página */}
-      <div className="page-header">
-        <div className="header-info">
-          <h1 className="page-title">Controle de Acesso</h1>
-          <p className="page-subtitle">
-            Cadastre funcionários, confira seus EPIs e gerencie permissões de acesso.
-          </p>
-        </div>
-        <div className="header-actions">
-          <button className="btn btn-primary" onClick={() => handleOpenModal(null)}>
-            <Icon name="plus" size={18} />
-            Adicionar Funcionário
-          </button>
-        </div>
-      </div>
+      <PageHeader title="Controle de Acesso" description="Cadastre funcionários, confira seus EPIs e gerencie permissões de acesso.">
+        <button type="button" onClick={() => handleOpenModal(null)}>
+          <Icon name="plus" size={18} /> Adicionar Funcionário
+        </button>
+      </PageHeader>
 
       {/* Cards de estatísticas */}
       <div className="stats-grid">

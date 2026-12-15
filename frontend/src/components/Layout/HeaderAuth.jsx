@@ -15,12 +15,12 @@ const HeaderAuth = ({ onToggleSidebar, sidebarOpen }) => {
   return (
     <>
       <header className="navbar">
-        <h1 className="logo">
+        <div className="logo">
           <Link to="/inicial">
             <span className="conf">Confi</span>
             <span className="safe">Safe</span>
           </Link>
-        </h1>
+        </div>
 
         <nav className="menu">
           <Link

@@ -8,6 +8,9 @@
 export const API_BASE_URL =
   process.env.REACT_APP_API_URL || 'http://localhost:8080/api';
 
+const emailConfigurado = process.env.REACT_APP_CONTACT_EMAIL?.trim() || '';
+export const CONTACT_EMAIL = /^[^\s@<>?#]+@[^\s@<>?#]+\.[^\s@<>?#]+$/.test(emailConfigurado) ? emailConfigurado : '';
+
 // Chaves usadas no sessionStorage. Sempre importar daqui — nunca digitar a
 // string literal direto no código.
 export const STORAGE_KEYS = {

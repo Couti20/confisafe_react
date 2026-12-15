@@ -4,7 +4,7 @@
 
 .sidebar {
   width: var(--sidebar-width);
-  background: linear-gradient(180deg, var(--primary), var(--primary-dark));
+  background: var(--gestao-gradiente);
   color: var(--white);
   padding: 1.5rem;
   position: fixed;

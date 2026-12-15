@@ -2,6 +2,14 @@
    TOKENS GLOBAIS
    ========================= */
 :root {
+  --gestao-fundo: #f2f6f7;
+  --gestao-texto: #142d3e;
+  --gestao-texto-suave: #4e6370;
+  --gestao-borda: #d9e4e9;
+  --gestao-acao: #006047;
+  --gestao-foco: #087759;
+  --gestao-gradiente: radial-gradient(ellipse at bottom right, #204e53, transparent 76%), #132d40;
+
   /* === Cores principais (brand) === */
   --primary: #166cc7;
   --primary-dark: #0a3d7e;

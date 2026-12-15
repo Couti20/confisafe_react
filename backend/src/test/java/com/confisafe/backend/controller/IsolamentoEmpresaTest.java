@@ -271,6 +271,29 @@ class IsolamentoEmpresaTest {
                 .andExpect(status().isBadRequest());
     }
 
+    @Test
+    void perfilMantemRamalEValidaTelefoneDaEmpresa() throws Exception {
+        mvc.perform(put("/api/perfil").header(HttpHeaders.AUTHORIZATION, tokenA)
+                    .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of(
+                            "nomeCompleto", "Responsável pela equipe",
+                            "departamento", "Operações e Segurança",
+                            "telefone", "+55 11 4000 1234", "ramal", "3210"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ramal").value("3210"))
+                .andExpect(jsonPath("$.departamento").value("Operações e Segurança"));
+        mvc.perform(get("/api/perfil").header(HttpHeaders.AUTHORIZATION, tokenA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.telefone").value("+55 11 4000 1234"))
+                .andExpect(jsonPath("$.ramal").value("3210"));
+        mvc.perform(put("/api/perfil").header(HttpHeaders.AUTHORIZATION, tokenA)
+                    .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of(
+                            "nomeCompleto", "Nome que não será gravado", "telefone", ""))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.erro").value("Informe o telefone da empresa com até 32 caracteres."));
+        mvc.perform(get("/api/perfil").header(HttpHeaders.AUTHORIZATION, tokenA))
+                .andExpect(jsonPath("$.nomeCompleto").value("Responsável pela equipe"));
+    }
+
     private String cadastrarEmpresa() throws Exception {
         String codigo = UUID.randomUUID().toString().replace("-", "");
         String email = codigo + "@example.com";
