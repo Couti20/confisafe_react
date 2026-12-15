@@ -6,6 +6,7 @@ import com.confisafe.backend.service.FuncionarioService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -22,6 +23,24 @@ public class FuncionarioController {
     @GetMapping
     public ResponseEntity<List<FuncionarioResponse>> listarTodos() {
         return ResponseEntity.ok(service.listarTodos());
+    }
+
+    @GetMapping("/pagina")
+    public ResponseEntity<?> listarPagina(
+            @RequestParam(defaultValue = "") String busca,
+            @RequestParam(defaultValue = "") String status,
+            @RequestParam(defaultValue = "") String setor,
+            @RequestParam(defaultValue = "1") int pagina,
+            @RequestParam(defaultValue = "20") int tamanho) {
+        if (pagina < 1 || tamanho < 1 || tamanho > 100 || (long) (pagina - 1) * tamanho > Integer.MAX_VALUE
+                || busca.length() > 255 || setor.length() > 255) {
+            return ResponseEntity.badRequest().body(Map.of("erro", "Confira os filtros e os parâmetros da página."));
+        }
+        return switch (status) {
+            case "", "ativo", "bloqueado" -> ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                    .body(service.listarPagina(busca, status, setor, pagina, tamanho));
+            default -> ResponseEntity.badRequest().body(Map.of("erro", "Status inválido."));
+        };
     }
 
     @GetMapping("/{id}")

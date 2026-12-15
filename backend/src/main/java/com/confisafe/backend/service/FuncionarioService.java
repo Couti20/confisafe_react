@@ -5,11 +5,17 @@ import com.confisafe.backend.dto.FuncionarioResponse;
 import com.confisafe.backend.model.Funcionario;
 import com.confisafe.backend.repository.FuncionarioRepository;
 import com.confisafe.backend.security.ContaAtual;
+import jakarta.persistence.criteria.Predicate;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -28,6 +34,38 @@ public class FuncionarioService {
                 .map(FuncionarioResponse::from)
                 .collect(Collectors.toList());
     }
+
+    @Transactional(readOnly = true)
+    public PaginaFuncionarios listarPagina(String busca, String status, String setor, int pagina, int tamanho) {
+        Long empresaId = contaAtual.empresaDaConta().getId();
+        String termo = busca.strip().toLowerCase(Locale.ROOT);
+        String padrao = "%" + termo.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
+        Specification<Funcionario> filtros = (root, query, cb) -> {
+            var condicoes = new ArrayList<Predicate>();
+            condicoes.add(cb.equal(root.get("empresa").get("id"), empresaId));
+            if (!termo.isEmpty()) {
+                condicoes.add(cb.or(
+                        cb.like(cb.lower(root.get("nome")), padrao, '!'),
+                        cb.like(cb.lower(root.get("cargo")), padrao, '!'),
+                        cb.like(cb.lower(root.get("area")), padrao, '!')));
+            }
+            if (!status.isEmpty()) {
+                condicoes.add(cb.equal(root.get("status"),
+                        Funcionario.StatusFuncionario.valueOf(status.toUpperCase(Locale.ROOT))));
+            }
+            if (!setor.isEmpty()) {
+                condicoes.add(cb.equal(root.get("area"), setor));
+            }
+            return cb.and(condicoes.toArray(Predicate[]::new));
+        };
+
+        var resultado = repository.findAll(filtros, PageRequest.of(pagina - 1, tamanho,
+                Sort.by(Sort.Direction.DESC, "id"))).map(FuncionarioResponse::from);
+
+        return new PaginaFuncionarios(resultado.getContent(), resultado.getTotalElements(), resultado.getTotalPages());
+    }
+
+    public record PaginaFuncionarios(List<FuncionarioResponse> registros, long totalRegistros, int totalPaginas) {}
 
     public FuncionarioResponse buscarPorId(Long id) {
         Funcionario f = buscarDaEmpresa(id);

@@ -1,9 +1,11 @@
 package com.confisafe.backend.controller;
 
 import com.confisafe.backend.model.Epi;
+import com.confisafe.backend.model.Funcionario;
 import com.confisafe.backend.model.Usuario;
 import com.confisafe.backend.repository.EmpresaRepository;
 import com.confisafe.backend.repository.EpiRepository;
+import com.confisafe.backend.repository.FuncionarioRepository;
 import com.confisafe.backend.repository.UsuarioRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -22,6 +24,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -56,6 +59,7 @@ class IsolamentoEmpresaTest {
     @Autowired private EmpresaRepository empresas;
     @Autowired private UsuarioRepository usuarios;
     @Autowired private EpiRepository epis;
+    @Autowired private FuncionarioRepository funcionarios;
     @Autowired private PasswordEncoder passwordEncoder;
 
     private String emailEmpresaA;
@@ -292,6 +296,54 @@ class IsolamentoEmpresaTest {
                 .andExpect(jsonPath("$.erro").value("Informe o telefone da empresa com até 32 caracteres."));
         mvc.perform(get("/api/perfil").header(HttpHeaders.AUTHORIZATION, tokenA))
                 .andExpect(jsonPath("$.nomeCompleto").value("Responsável pela equipe"));
+    }
+
+    @Test
+    void consultaPaginadaFiltraMilRegistrosESeparaEmpresas() throws Exception {
+        var empresa = empresas.findByEmailCorporativo(emailEmpresaA).orElseThrow();
+        funcionarios.saveAll(IntStream.rangeClosed(1, 1000).mapToObj(i -> {
+            Funcionario funcionario = new Funcionario();
+            funcionario.setEmpresa(empresa);
+            funcionario.setNome("Funcionário " + i);
+            funcionario.setCargo(i == 1000 ? "Técnico 100%_especial" : "Operador");
+            funcionario.setArea(i <= 500 ? "Produção" : "Manutenção");
+            if (i > 500) funcionario.setStatus(Funcionario.StatusFuncionario.BLOQUEADO);
+            if (i == 1000) {
+                funcionario.setEpiCapacete(true);
+                funcionario.setEpiOculos(true);
+                funcionario.setEpiLuvas(true);
+                funcionario.setEpiMascara(true);
+            }
+            return funcionario;
+        }).toList());
+        criar(FUNCIONARIOS, tokenB, Map.of("nome", "Outra empresa", "cargo", "Técnico 100%_especial", "area", "Manutenção"));
+
+        String caminho = FUNCIONARIOS + "/pagina";
+        mvc.perform(get(caminho).header(HttpHeaders.AUTHORIZATION, tokenA).param("pagina", "50"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.registros.length()").value(20))
+                .andExpect(jsonPath("$.totalRegistros").value(1000))
+                .andExpect(jsonPath("$.totalPaginas").value(50))
+                .andExpect(jsonPath("$.registros[0].nome").value("Funcionário 20"));
+        mvc.perform(get(caminho).header(HttpHeaders.AUTHORIZATION, tokenA)
+                    .param("busca", "  TÉCNICO 100%_  ").param("status", "bloqueado").param("setor", "Manutenção"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalRegistros").value(1))
+                .andExpect(jsonPath("$.registros[0].nome").value("Funcionário 1000"));
+        mvc.perform(get(caminho).header(HttpHeaders.AUTHORIZATION, tokenA).param("busca", "_"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalRegistros").value(1));
+        mvc.perform(get(caminho).header(HttpHeaders.AUTHORIZATION, tokenB))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalRegistros").value(1));
+        mvc.perform(get(caminho).header(HttpHeaders.AUTHORIZATION, tokenA).param("tamanho", "101"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get(EPIS + "/areas").header(HttpHeaders.AUTHORIZATION, tokenA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].nome").value("Manutenção"))
+                .andExpect(jsonPath("$[0].funcionarios").value(500))
+                .andExpect(jsonPath("$[0].conformes").value(1))
+                .andExpect(jsonPath("$[0].alertas").value(499));
     }
 
     private String cadastrarEmpresa() throws Exception {

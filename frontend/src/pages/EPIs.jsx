@@ -1,8 +1,8 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import AppLayout from '../components/Layout/AppLayout';
 import PageHeader from '../components/ui/PageHeader';
-import { EmptyState, Icon, PageSkeleton } from '../components/ui';
+import { EmptyState, Icon, PageSkeleton, Pagination } from '../components/ui';
 import { useEmployees, useEPIs } from '../hooks';
 import '../styles/epis.css';
 
@@ -22,24 +22,40 @@ const CONFORMIDADE = {
 
 const EPIs = () => {
   const [params, setParams] = useSearchParams();
-  const { employees, loading: loadingEmp, error: errorEmp, refresh: refreshEmp } = useEmployees();
   const { episList, areas, loading: loadingEpi, error: errorEpi, refresh: refreshEpi } = useEPIs();
   const aba = params.get('aba') || 'funcionarios';
   const abaAtiva = ABAS.some(([id]) => id === aba) ? aba : 'funcionarios';
+  const setores = areas.map((area) => area.nome).sort((a, b) => a.localeCompare(b, 'pt-BR'));
   const setor = params.get('setor') ?? '';
-  const setores = [...new Set(employees.map((funcionario) => funcionario.area))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
   const setorAtivo = setores.includes(setor) ? setor : '';
-  const funcionarios = setorAtivo ? employees.filter((funcionario) => funcionario.area === setorAtivo) : employees;
+  const numeroPagina = Number(params.get('pagina'));
+  const pagina = Number.isSafeInteger(numeroPagina) && numeroPagina >= 1 ? numeroPagina : 1;
+  const { employees: funcionarios, totalPages, loading: loadingEmp, error: errorEmp, refresh: refreshEmp } = useEmployees({
+    setor: setorAtivo, pagina, habilitado: abaAtiva === 'funcionarios' && !loadingEpi && !errorEpi,
+  });
+  const paginaVisivel = Math.min(pagina, Math.max(1, totalPages));
+  const buscando = loadingEmp || (!errorEmp && paginaVisivel !== pagina);
+
+  useEffect(() => {
+    if (abaAtiva !== 'funcionarios' || loadingEpi || errorEpi || loadingEmp || errorEmp || pagina === paginaVisivel) return;
+    setParams((anteriores) => {
+      const novos = new URLSearchParams(anteriores);
+      novos.set('pagina', String(paginaVisivel));
+      return novos;
+    }, { replace: true });
+  }, [abaAtiva, loadingEpi, errorEpi, loadingEmp, errorEmp, pagina, paginaVisivel, setParams]);
+
   const conformes = areas.reduce((total, area) => total + area.conformes, 0);
   const avaliados = areas.reduce((total, area) => total + area.funcionarios, 0);
-  const carregando = loadingEmp || loadingEpi;
-  const falha = errorEmp || errorEpi;
+  const carregando = loadingEpi;
+  const falha = errorEpi;
 
   function alterarParametro(chave, valor) {
     setParams((anteriores) => {
       const novos = new URLSearchParams(anteriores);
       if (valor) novos.set(chave, valor);
       else novos.delete(chave);
+      if (chave === 'setor') novos.delete('pagina');
       return novos;
     });
   }
@@ -91,8 +107,13 @@ const EPIs = () => {
                     {setores.map((area) => <option key={area}>{area}</option>)}
                   </select>
                 </div>
-                {funcionarios.length ? (
-                  <div className="table-container">
+                {buscando ? <p role="status">Carregando funcionários…</p> : errorEmp ? (
+                  <div>
+                    <p role="alert">Não foi possível carregar os funcionários.</p>
+                    <button type="button" className="btn-secondary" onClick={refreshEmp}>Tentar novamente</button>
+                  </div>
+                ) : funcionarios.length ? (
+                  <div className="table-container" role="region" tabIndex={0} aria-label="Tabela de funcionários">
                     <table className="monitoring-table">
                       <thead>
                         <tr>
@@ -122,6 +143,8 @@ const EPIs = () => {
                   </div>
                 ) : <EmptyState icon="users" title="Nenhum funcionário cadastrado"
                   action={<Link className="epis-link" to="/controle-acesso">Ir para Controle de Acesso</Link>} />}
+                <Pagination currentPage={paginaVisivel} totalPages={totalPages}
+                  onPageChange={(valor) => alterarParametro('pagina', String(valor))} disabled={buscando || Boolean(errorEmp)} />
               </div>
             )}
 
