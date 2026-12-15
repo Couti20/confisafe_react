@@ -131,6 +131,8 @@ const filial = await comBackend(jarAtual, async () => {
   await api('/funcionarios/' + ids.outra, { token, status: 404 });
   await api('/funcionarios', { token: tokenB, unidade: id, status: 403 });
   await api('/funcionarios', { token: tokenLegado, unidade: id, status: 403 });
+  await api('/funcionarios', { token, unidade: 'invalida', status: 400 });
+  await api('/funcionarios', { status: 401 });
   const novo = await api('/funcionarios', { token, unidade: id, dados: funcionario('Pessoa da Filial') });
   const csv = await api('/relatorios/funcionarios/csv', { token, unidade: id });
   assert.match(csv, /Pessoa da Filial/);
