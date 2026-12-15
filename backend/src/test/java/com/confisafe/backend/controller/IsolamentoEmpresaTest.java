@@ -363,18 +363,22 @@ class IsolamentoEmpresaTest {
                 "funcionarioNome", "Equipe Matriz", "funcionarioCargo", "Operador", "curso", "Curso da matriz"));
 
         mvc.perform(get(FUNCIONARIOS).header(HttpHeaders.AUTHORIZATION, tokenA))
-                .andExpect(jsonPath("$[*].id").value(java.util.List.of((int) matriz)));
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(matriz));
         mvc.perform(get(FUNCIONARIOS + "/pagina").header(HttpHeaders.AUTHORIZATION, tokenA).header(UNIDADE, unidade))
                 .andExpect(jsonPath("$.totalRegistros").value(1))
                 .andExpect(jsonPath("$.registros[0].id").value(filial));
         mvc.perform(get(FUNCIONARIOS + "/estatisticas").header(HttpHeaders.AUTHORIZATION, tokenA).header(UNIDADE, unidade))
                 .andExpect(jsonPath("$.total").value(1));
         mvc.perform(get(EPIS + "/areas").header(HttpHeaders.AUTHORIZATION, tokenA).header(UNIDADE, unidade))
-                .andExpect(jsonPath("$[*].nome").value(java.util.List.of("Setor Filial")));
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].nome").value("Setor Filial"));
         mvc.perform(get(EPIS).header(HttpHeaders.AUTHORIZATION, tokenA).header(UNIDADE, unidade))
-                .andExpect(jsonPath("$[*].id").value(java.util.List.of((int) epi)));
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(epi));
         mvc.perform(get(TREINAMENTOS).header(HttpHeaders.AUTHORIZATION, tokenA).header(UNIDADE, unidade))
-                .andExpect(jsonPath("$[*].id").value(java.util.List.of((int) treinamento)));
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(treinamento));
         mvc.perform(get(TREINAMENTOS + "/estatisticas").header(HttpHeaders.AUTHORIZATION, tokenA).header(UNIDADE, unidade))
                 .andExpect(jsonPath("$.total").value(1));
 
