@@ -9,9 +9,13 @@ main {
   flex: 1;
 }
 
+.app-shell {
+  --app-header-height: var(--navbar-height);
+}
+
 .layout {
   display: flex;
-  min-height: calc(100vh - var(--navbar-height) - 60px);
+  min-height: calc(100vh - var(--app-header-height, var(--navbar-height)) - 60px);
 }
 
 /* ===== MAIN CONTENT ===== */
@@ -35,6 +39,9 @@ main {
 
 /* Mobile */
 @media (max-width: 768px) {
+  .app-shell {
+    --app-header-height: calc(var(--navbar-height) + 52px);
+  }
   .main-content {
     margin-left: 0;
     padding: 1rem;

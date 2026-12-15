@@ -3,6 +3,7 @@ package com.confisafe.backend.service;
 import com.confisafe.backend.dto.FuncionarioRequest;
 import com.confisafe.backend.dto.FuncionarioResponse;
 import com.confisafe.backend.model.Funcionario;
+import com.confisafe.backend.repository.FiltrosRelatorio;
 import com.confisafe.backend.repository.FuncionarioRepository;
 import com.confisafe.backend.security.AcessoOperacional;
 import com.confisafe.backend.security.EscopoOperacional;
@@ -38,7 +39,7 @@ public class FuncionarioService {
     }
 
     @Transactional(readOnly = true)
-    public PaginaFuncionarios listarPagina(String busca, String status, String setor, int pagina, int tamanho) {
+    public PaginaFuncionarios listarPagina(String busca, String status, String setor, String conformidade, int pagina, int tamanho) {
         var escopo = acesso.consulta();
         String termo = busca.strip().toLowerCase(Locale.ROOT);
         String padrao = "%" + termo.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
@@ -57,6 +58,9 @@ public class FuncionarioService {
             }
             if (!setor.isEmpty()) {
                 condicoes.add(cb.equal(root.get("area"), setor));
+            }
+            if (!conformidade.isEmpty()) {
+                condicoes.add(FiltrosRelatorio.conformidade(root, cb, conformidade));
             }
             return cb.and(condicoes.toArray(Predicate[]::new));
         };

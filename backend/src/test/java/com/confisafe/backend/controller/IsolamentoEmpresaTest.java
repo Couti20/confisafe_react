@@ -310,6 +310,10 @@ class IsolamentoEmpresaTest {
             funcionario.setCargo(i == 1000 ? "Técnico 100%_especial" : "Operador");
             funcionario.setArea(i <= 500 ? "Produção" : "Manutenção");
             if (i > 500) funcionario.setStatus(Funcionario.StatusFuncionario.BLOQUEADO);
+            if (i == 999) {
+                funcionario.setEpiCapacete(true);
+                funcionario.setEpiOculos(true);
+            }
             if (i == 1000) {
                 funcionario.setEpiCapacete(true);
                 funcionario.setEpiOculos(true);
@@ -340,11 +344,24 @@ class IsolamentoEmpresaTest {
                 .andExpect(jsonPath("$.totalRegistros").value(1));
         mvc.perform(get(caminho).header(HttpHeaders.AUTHORIZATION, tokenA).param("tamanho", "101"))
                 .andExpect(status().isBadRequest());
+        mvc.perform(get(caminho).header(HttpHeaders.AUTHORIZATION, tokenA)
+                    .param("conformidade", "CRITICO").param("setor", "Manutenção"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalRegistros").value(498))
+                .andExpect(jsonPath("$.registros[0].statusEpi").value("critico"));
+        mvc.perform(get(caminho).header(HttpHeaders.AUTHORIZATION, tokenA)
+                    .param("conformidade", "NAO_CONFORME"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalRegistros").value(1))
+                .andExpect(jsonPath("$.registros[0].nome").value("Funcionário 999"));
+        mvc.perform(get(caminho).header(HttpHeaders.AUTHORIZATION, tokenA).param("conformidade", "outro"))
+                .andExpect(status().isBadRequest());
         mvc.perform(get(EPIS + "/areas").header(HttpHeaders.AUTHORIZATION, tokenA))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].nome").value("Manutenção"))
                 .andExpect(jsonPath("$[0].funcionarios").value(500))
                 .andExpect(jsonPath("$[0].conformes").value(1))
+                .andExpect(jsonPath("$[0].criticos").value(498))
                 .andExpect(jsonPath("$[0].alertas").value(499));
     }
 
@@ -372,7 +389,13 @@ class IsolamentoEmpresaTest {
                 .andExpect(jsonPath("$.total").value(1));
         mvc.perform(get(EPIS + "/areas").header(HttpHeaders.AUTHORIZATION, tokenA).header(UNIDADE, unidade))
                 .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].nome").value("Setor Filial"));
+                .andExpect(jsonPath("$[0].nome").value("Setor Filial"))
+                .andExpect(jsonPath("$[0].criticos").value(1));
+        mvc.perform(get(FUNCIONARIOS + "/pagina").header(HttpHeaders.AUTHORIZATION, tokenA).header(UNIDADE, unidade)
+                    .param("conformidade", "CRITICO"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalRegistros").value(1))
+                .andExpect(jsonPath("$.registros[0].id").value(filial));
         mvc.perform(get(EPIS).header(HttpHeaders.AUTHORIZATION, tokenA).header(UNIDADE, unidade))
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].id").value(epi));

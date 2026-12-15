@@ -1724,7 +1724,17 @@
   margin-bottom: 16px;
 }
 
-.epis-filtro label,
+.epis-filtro label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font-weight: 700;
+}
+
+.epis-filtro select {
+  max-width: 100%;
+}
+
 .epis-link {
   font-weight: 700;
 }
