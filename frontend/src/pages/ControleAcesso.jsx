@@ -8,6 +8,8 @@ import { useSearchParams } from 'react-router-dom';
 import { useAcesso } from '../hooks/useAcesso';
 import AppLayout from '../components/Layout/AppLayout';
 import PageHeader from '../components/ui/PageHeader';
+import AcoesRegistro from '../components/ui/AcoesRegistro';
+import CelulaRegistro from '../components/ui/CelulaRegistro';
 import { Icon, Modal, StatCard, Pagination, ConfirmDialog, EmptyState } from '../components/ui';
 import { useEmployees, useDebounce } from '../hooks';
 
@@ -62,7 +64,7 @@ const ControleAcesso = () => {
     { label: 'Funcionários ativos', value: estatisticas?.ativos ?? '—',
       icon: <Icon name="check" size={24} />, color: 'success' },
     { label: 'Funcionários bloqueados', value: estatisticas?.bloqueados ?? '—',
-      icon: <Icon name="lock" size={24} />, color: 'orange' },
+      icon: <Icon name="lock" size={24} />, color: 'danger' },
   ];
 
   const getInitials = (name) =>
@@ -218,7 +220,7 @@ const ControleAcesso = () => {
       <PageHeader title="Controle de Acesso" description={podeGerir
         ? "Cadastre funcionários, confira seus EPIs e gerencie permissões de acesso."
         : "Consulte os funcionários cadastrados nesta unidade."}>
-        {podeGerir && <button type="button" onClick={() => handleOpenModal(null)}>
+        {podeGerir && <button type="button" className="gestao-botao gestao-botao--principal" onClick={() => handleOpenModal(null)}>
           <Icon name="plus" size={18} /> Adicionar Funcionário
         </button>}
       </PageHeader>
@@ -283,88 +285,63 @@ const ControleAcesso = () => {
         </div>
         <div className="card-body">
           <div className="table-wrapper" role="region" tabIndex={0} aria-label="Tabela de funcionários">
-            <table className="data-table">
+            <table className="data-table lista-registros" role="table" aria-label="Funcionários cadastrados">
               <thead>
-                <tr>
-                  <th>Funcionário</th>
-                  <th>Área</th>
-                  <th>Data Cadastro</th>
-                  <th>Nível Acesso</th>
-                  <th>Status</th>
-                  <th className="text-right">Ações</th>
+                <tr role="row">
+                  <th role="columnheader" scope="col">Funcionário</th>
+                  <th role="columnheader" scope="col">Situação</th>
+                  <th role="columnheader" scope="col">Área</th>
+                  <th role="columnheader" scope="col">Data de cadastro</th>
+                  <th role="columnheader" scope="col">Nível de acesso</th>
+                  <th role="columnheader" scope="col">Ações</th>
                 </tr>
               </thead>
               <tbody>
                 {buscando ? (
-                  <tr><td colSpan="6">Carregando funcionários…</td></tr>
+                  <tr role="row"><td role="cell" className="registro-mensagem" colSpan="6">Carregando funcionários…</td></tr>
                 ) : error ? (
-                  <tr><td colSpan="6">
+                  <tr role="row"><td role="cell" className="registro-mensagem" colSpan="6">
                     <p role="alert">{error.response?.status === 403
                       ? 'Sua conta precisa estar vinculada a uma empresa.'
                       : 'Não foi possível carregar os funcionários.'}</p>
-                    <button type="button" className="btn btn-secondary" onClick={refresh}>Tentar novamente</button>
+                    <button type="button" className="gestao-botao" onClick={refresh}>Tentar novamente</button>
                   </td></tr>
                 ) : employees.length > 0 ? (
-                  employees.map((emp) => (
-                    <tr key={emp.id} className="table-row">
-                      <td>
-                        <div className="employee-info">
-                          <div className="employee-avatar">{getInitials(emp.nome)}</div>
-                          <div className="employee-details">
-                            <span className="employee-name">{emp.nome}</span>
-                            <span className="employee-role">{emp.cargo}</span>
+                  employees.map((emp) => {
+                    const ativo = emp.status === 'ativo';
+                    const acoes = [{ rotulo: 'Ver detalhes', icone: 'eye', executar: () => handleViewDetails(emp) }];
+                    if (podeGerir) {
+                      acoes.push(ativo
+                        ? { rotulo: 'Editar', icone: 'edit', executar: () => handleOpenModal(emp) }
+                        : { rotulo: 'Liberar acesso', icone: 'check', executar: () => handleAllowAccess(emp.id) });
+                      acoes.push({ rotulo: 'Excluir', icone: 'trash', executar: () => handleDelete(emp.id), destrutiva: true });
+                    }
+                    return (
+                      <tr role="row" key={emp.id} className="table-row">
+                        <CelulaRegistro tipo="identidade">
+                          <div className="employee-info">
+                            <div className="employee-avatar" aria-hidden="true">{getInitials(emp.nome)}</div>
+                            <div className="employee-details">
+                              <span className="employee-name">{emp.nome}</span>
+                              <span className="employee-role">{emp.cargo}</span>
+                            </div>
                           </div>
-                        </div>
-                      </td>
-                      <td><span className="text-secondary">{emp.area}</span></td>
-                      <td><span className="text-secondary">{emp.dataCadastro}</span></td>
-                      <td><span className="badge badge-blue">{emp.nivelAcesso}</span></td>
-                      <td>
-                        <span className={`status-badge status-${emp.status}`}>
-                          <span className="status-dot"></span>
-                          {emp.status === 'ativo' ? 'Ativo' : 'Bloqueado'}
-                        </span>
-                      </td>
-                      <td>
-                        <div className="action-buttons">
-                          <button
-                            className="action-btn action-btn-view"
-                            aria-label="Ver detalhes" title="Ver detalhes"
-                            onClick={() => handleViewDetails(emp)}
-                          >
-                            <Icon name="eye" size={16} />
-                          </button>
-                          {podeGerir && (emp.status === 'bloqueado' ? (
-                            <button
-                              className="action-btn action-btn-success"
-                              title="Liberar"
-                              onClick={() => handleAllowAccess(emp.id)}
-                            >
-                              <Icon name="check" size={16} />
-                            </button>
-                          ) : (
-                            <button
-                              className="action-btn action-btn-edit"
-                              title="Editar"
-                              onClick={() => handleOpenModal(emp)}
-                            >
-                              <Icon name="edit" size={16} />
-                            </button>
-                          ))}
-                          {podeGerir && <button
-                            className="action-btn action-btn-delete"
-                            title="Excluir"
-                            onClick={() => handleDelete(emp.id)}
-                          >
-                            <Icon name="trash" size={16} />
-                          </button>}
-                        </div>
-                      </td>
-                    </tr>
-                  ))
+                        </CelulaRegistro>
+                        <CelulaRegistro tipo="situacao">
+                          <span className={`gestao-etiqueta gestao-etiqueta--${ativo ? 'success' : 'danger'}`}>
+                            {ativo ? 'Ativo' : 'Bloqueado'}
+                          </span>
+                        </CelulaRegistro>
+                        <CelulaRegistro rotulo="Área">{emp.area}</CelulaRegistro>
+                        <CelulaRegistro rotulo="Data de cadastro">{emp.dataCadastro}</CelulaRegistro>
+                        <CelulaRegistro rotulo="Nível de acesso">{emp.nivelAcesso}</CelulaRegistro>
+                        <CelulaRegistro tipo="acoes"><AcoesRegistro nome={emp.nome} acoes={acoes} /></CelulaRegistro>
+                      </tr>
+                    );
+                  })
                 ) : (
-                  <tr>
-                    <td colSpan="6">
+                  <tr role="row">
+                    <td role="cell" className="registro-mensagem" colSpan="6">
                       <EmptyState
                         icon="users"
                         title="Nenhum funcionário encontrado"
@@ -395,10 +372,10 @@ const ControleAcesso = () => {
           onClose={() => { if (!salvando) handleCloseModal(); }}
           footer={
             <>
-              <button className="btn btn-secondary" onClick={handleCloseModal} disabled={salvando}>
+              <button className="gestao-botao" onClick={handleCloseModal} disabled={salvando}>
                 Cancelar
               </button>
-              <button className="btn btn-primary" onClick={handleSaveEmployee} disabled={salvando}>
+              <button className="gestao-botao gestao-botao--principal" onClick={handleSaveEmployee} disabled={salvando}>
                 <Icon name="check" size={16} />
                 {salvando ? 'Salvando…' : editingId ? 'Atualizar' : 'Adicionar'}
               </button>
@@ -499,11 +476,11 @@ const ControleAcesso = () => {
           onClose={handleCloseDetailsModal}
           footer={
             <>
-              <button className="btn btn-secondary" onClick={handleCloseDetailsModal}>
+              <button className="gestao-botao" onClick={handleCloseDetailsModal}>
                 Fechar
               </button>
               {podeGerir && <button
-                className="btn btn-primary"
+                className="gestao-botao gestao-botao--principal"
                 onClick={() => {
                   handleCloseDetailsModal();
                   handleOpenModal(viewingEmployee);
@@ -520,8 +497,7 @@ const ControleAcesso = () => {
             <div className="details-main-info">
               <h2 className="details-name">{viewingEmployee.nome}</h2>
               <p className="details-role">{viewingEmployee.cargo}</p>
-              <span className={`status-badge status-${viewingEmployee.status}`}>
-                <span className="status-dot"></span>
+              <span className={`gestao-etiqueta gestao-etiqueta--${viewingEmployee.status === 'ativo' ? 'success' : 'danger'}`}>
                 {viewingEmployee.status === 'ativo' ? 'Ativo' : 'Bloqueado'}
               </span>
             </div>

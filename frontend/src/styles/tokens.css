@@ -9,6 +9,13 @@
   --gestao-acao: #006047;
   --gestao-foco: #087759;
   --gestao-gradiente: radial-gradient(ellipse at bottom right, #204e53, transparent 76%), #132d40;
+  --gestao-positivo: #176449;
+  --gestao-positivo-fundo: #e4f4ed;
+  --gestao-atencao: #854d0e;
+  --gestao-atencao-fundo: #fef3c7;
+  --gestao-critico: #991b1b;
+  --gestao-critico-fundo: #fee2e2;
+  --gestao-informacao: #166cc7;
 
   /* === Cores principais (brand) === */
   --primary: #166cc7;

@@ -1524,3 +1524,23 @@
 .page-controle-acesso .table-wrapper {
   max-width: 100%;
 }
+
+
+.page-controle-acesso .stat-card--danger::before {
+  background: var(--gestao-critico);
+}
+
+.page-controle-acesso .stat-icon-wrapper--danger {
+  background: var(--gestao-critico-fundo);
+  color: var(--gestao-critico);
+}
+
+.page-controle-acesso .stat-icon-wrapper--success {
+  background: var(--gestao-positivo-fundo);
+  color: var(--gestao-positivo);
+}
+
+.page-controle-acesso .filter-chip.active {
+  border-color: var(--gestao-acao);
+  background: var(--gestao-acao);
+}

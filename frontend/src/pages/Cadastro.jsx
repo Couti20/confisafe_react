@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import empresaService from '../services/empresaService';
+import Icon from '../components/ui/Icon';
 import '../styles/cadastro.css';
 
 const Cadastro = () => {
@@ -121,10 +122,10 @@ const Cadastro = () => {
   const getStrengthLabel = () => {
     const strength = passwordStrength();
     if (strength === 0) return { label: '', color: '' };
-    if (strength === 1) return { label: 'Fraca', color: '#ef4444' };
-    if (strength === 2) return { label: 'Média', color: '#f59e0b' };
-    if (strength === 3) return { label: 'Boa', color: '#22c55e' };
-    return { label: 'Forte', color: '#10b981' };
+    if (strength === 1) return { label: 'Fraca', color: 'var(--gestao-critico)' };
+    if (strength === 2) return { label: 'Média', color: 'var(--gestao-atencao)' };
+    if (strength === 3) return { label: 'Boa', color: 'var(--gestao-positivo)' };
+    return { label: 'Forte', color: 'var(--gestao-positivo)' };
   };
 
   return (
@@ -134,10 +135,7 @@ const Cadastro = () => {
         <div className="branding-content">
           <Link to="/servicos" className="brand-logo">
             <div className="logo-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                <path d="M9 12l2 2 4-4"/>
-              </svg>
+              <Icon name="shield" size={24} />
             </div>
             <h1><span>Confi</span><span>Safe</span></h1>
           </Link>
@@ -205,7 +203,7 @@ const Cadastro = () => {
 
           {/* Progress Steps */}
           <div className="progress-steps">
-            <div className={`step ${currentStep >= 1 ? 'active' : ''} ${currentStep > 1 ? 'completed' : ''}`}>
+            <div className={`step ${currentStep >= 1 ? 'active' : ''} ${currentStep > 1 ? 'completed' : ''}`} aria-current={currentStep === 1 ? "step" : undefined}>
               <div className="step-number">
                 {currentStep > 1 ? (
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
@@ -216,7 +214,7 @@ const Cadastro = () => {
               <span className="step-label">Empresa</span>
             </div>
             <div className="step-line"></div>
-            <div className={`step ${currentStep >= 2 ? 'active' : ''} ${currentStep > 2 ? 'completed' : ''}`}>
+            <div className={`step ${currentStep >= 2 ? 'active' : ''} ${currentStep > 2 ? 'completed' : ''}`} aria-current={currentStep === 2 ? "step" : undefined}>
               <div className="step-number">
                 {currentStep > 2 ? (
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
@@ -227,7 +225,7 @@ const Cadastro = () => {
               <span className="step-label">Responsável</span>
             </div>
             <div className="step-line"></div>
-            <div className={`step ${currentStep >= 3 ? 'active' : ''}`}>
+            <div className={`step ${currentStep >= 3 ? 'active' : ''}`} aria-current={currentStep === 3 ? "step" : undefined}>
               <div className="step-number">3</div>
               <span className="step-label">Acesso</span>
             </div>
@@ -492,6 +490,7 @@ const Cadastro = () => {
                     <button
                       type="button"
                       className="password-toggle"
+                      aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
                       onClick={() => setShowPassword(!showPassword)}
                     >
                       {showPassword ? (
@@ -547,6 +546,7 @@ const Cadastro = () => {
                     <button
                       type="button"
                       className="password-toggle"
+                      aria-label={showConfirmPassword ? "Ocultar confirmação da senha" : "Mostrar confirmação da senha"}
                       onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                     >
                       {showConfirmPassword ? (
@@ -579,25 +579,19 @@ const Cadastro = () => {
             {/* Navigation Buttons */}
             <div className="form-actions">
               {currentStep > 1 && (
-                <button type="button" className="btn-secondary" onClick={prevStep}>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <line x1="19" y1="12" x2="5" y2="12"/>
-                    <polyline points="12 19 5 12 12 5"/>
-                  </svg>
+                <button type="button" className="gestao-botao" onClick={prevStep}>
+                  <Icon name="chevron-left" size={18} />
                   Voltar
                 </button>
               )}
               
               {currentStep < 3 ? (
-                <button type="button" className="btn-primary" onClick={nextStep}>
+                <button type="button" className="gestao-botao gestao-botao--principal" onClick={nextStep}>
                   Continuar
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <line x1="5" y1="12" x2="19" y2="12"/>
-                    <polyline points="12 5 19 12 12 19"/>
-                  </svg>
+                  <Icon name="chevron-right" size={18} />
                 </button>
               ) : (
-                <button type="submit" className="btn-primary btn-submit" disabled={loading}>
+                <button type="submit" className="gestao-botao gestao-botao--principal" disabled={loading}>
                   {loading ? (
                     <>
                       <span className="spinner"></span>
@@ -606,10 +600,7 @@ const Cadastro = () => {
                   ) : (
                     <>
                       Criar Conta Gratuita
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
-                        <polyline points="22 4 12 14.01 9 11.01"/>
-                      </svg>
+                      <Icon name="check" size={18} />
                     </>
                   )}
                 </button>
