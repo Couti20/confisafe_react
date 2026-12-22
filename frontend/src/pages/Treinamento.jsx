@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import { useAcesso } from '../hooks/useAcesso';
 import AppLayout from '../components/Layout/AppLayout';
 import PageHeader from '../components/ui/PageHeader';
+import CelulaRegistro from '../components/ui/CelulaRegistro';
 import { Icon, ConfirmDialog, PageSkeleton, EmptyState } from '../components/ui';
 import { useTreinamentos } from '../hooks';
 import '../styles/treinamento.css';
@@ -91,7 +92,7 @@ const Treinamento = () => {
     <AppLayout className="page-treinamento">
       <PageHeader title="Treinamentos" description={podeGerir ? "Registre capacitações concluídas e acompanhe sua validade."
         : "Consulte as capacitações registradas nesta unidade e suas validades."}>
-        {podeGerir && <button type="button" onClick={abrirFormulario} disabled={loading || Boolean(error) || Boolean(form)}>
+        {podeGerir && <button type="button" className="gestao-botao gestao-botao--principal" onClick={abrirFormulario} disabled={loading || Boolean(error) || Boolean(form)}>
           <Icon name="plus" size={17} /> Novo treinamento
         </button>}
       </PageHeader>
@@ -112,8 +113,8 @@ const Treinamento = () => {
           </div>
           {erroForm && <p role="alert">{erroForm}</p>}
           <div className="header-actions">
-            <button type="button" className="btn-secondary" disabled={salvando} onClick={() => setForm(null)}>Cancelar</button>
-            <button type="submit" className="btn-primary" disabled={salvando}>{salvando ? 'Salvando…' : 'Cadastrar treinamento'}</button>
+            <button type="button" className="gestao-botao" disabled={salvando} onClick={() => setForm(null)}>Cancelar</button>
+            <button type="submit" className="gestao-botao gestao-botao--principal" disabled={salvando}>{salvando ? 'Salvando…' : 'Cadastrar treinamento'}</button>
           </div>
         </form>
       )}
@@ -121,7 +122,7 @@ const Treinamento = () => {
       {loading ? <PageSkeleton /> : error ? (
         <div>
           <p className="page-error" role="alert">Não foi possível carregar os treinamentos.</p>
-          <button type="button" className="btn-secondary" onClick={refresh}>Tentar novamente</button>
+          <button type="button" className="gestao-botao" onClick={refresh}>Tentar novamente</button>
         </div>
       ) : (
         <section className="tabs-section" aria-labelledby="treinamentos-lista">
@@ -137,28 +138,38 @@ const Treinamento = () => {
           </div>
           {treinamentos.length ? (
             <div className="table-container">
-              <table className="training-table">
+              <table className="training-table lista-registros" role="table" aria-label="Registros de treinamento">
                 <thead>
-                  <tr>
-                    <th scope="col">Funcionário</th><th scope="col">Curso</th><th scope="col">Conclusão</th>
-                    <th scope="col">Validade</th><th scope="col">Status</th>{podeGerir && <th scope="col">Ações</th>}
+                  <tr role="row">
+                    <th role="columnheader" scope="col">Funcionário</th>
+                    <th role="columnheader" scope="col">Situação</th>
+                    <th role="columnheader" scope="col">Curso</th>
+                    <th role="columnheader" scope="col">Conclusão</th>
+                    <th role="columnheader" scope="col">Validade</th>
+                    {podeGerir && <th role="columnheader" scope="col">Ações</th>}
                   </tr>
                 </thead>
                 <tbody>
                   {treinamentos.map((treinamento) => {
                     const status = STATUS[treinamento.status];
                     return (
-                      <tr key={treinamento.id}>
-                        <td><div className="employee-cell"><div>
-                          <strong>{treinamento.funcionarioNome}</strong><span>{treinamento.funcionarioCargo}</span>
-                        </div></div></td>
-                        <td>{treinamento.curso}</td>
-                        <td>{treinamento.dataConclusao || '—'}</td>
-                        <td>{treinamento.validade || '—'}</td>
-                        <td><span className={`badge badge-${status?.cor ?? 'warning'}`}>{status?.rotulo ?? 'Sem status'}</span></td>
-                        {podeGerir && <td><button type="button" className="btn-icon btn-icon-danger"
-                          aria-label={`Excluir treinamento de ${treinamento.funcionarioNome}`}
-                          onClick={() => setTreinamentoExcluir(treinamento)}><Icon name="trash" size={16} /></button></td>}
+                      <tr role="row" key={treinamento.id}>
+                        <CelulaRegistro tipo="identidade">
+                          <div className="employee-cell"><div>
+                            <strong>{treinamento.funcionarioNome}</strong><span>{treinamento.funcionarioCargo}</span>
+                          </div></div>
+                        </CelulaRegistro>
+                        <CelulaRegistro tipo="situacao">
+                          <span className={`gestao-etiqueta gestao-etiqueta--${status?.cor ?? ''}`}>{status?.rotulo ?? 'Sem status'}</span>
+                        </CelulaRegistro>
+                        <CelulaRegistro rotulo="Curso">{treinamento.curso}</CelulaRegistro>
+                        <CelulaRegistro rotulo="Conclusão">{treinamento.dataConclusao || '—'}</CelulaRegistro>
+                        <CelulaRegistro rotulo="Validade">{treinamento.validade || '—'}</CelulaRegistro>
+                        {podeGerir && <CelulaRegistro tipo="acoes">
+                          <button type="button" className="gestao-botao gestao-botao--perigo"
+                            aria-label={`Excluir treinamento de ${treinamento.funcionarioNome}`}
+                            onClick={() => setTreinamentoExcluir(treinamento)}><Icon name="trash" size={16} /> Excluir</button>
+                        </CelulaRegistro>}
                       </tr>
                     );
                   })}

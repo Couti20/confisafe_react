@@ -137,7 +137,7 @@ const Inicial = () => {
               <Indicador icone="shield" titulo="Conformidade de EPIs" cor="verde" destino="/epis?aba=areas"
                 valor={percentual === null ? '—' : `${percentual}%`}
                 detalhe={detalheEpis} />
-              <Indicador icone="book-open" titulo="Treinamentos cadastrados" cor="ambar" destino="/treinamento"
+              <Indicador icone="book-open" titulo="Treinamentos cadastrados" cor="azul" destino="/treinamento"
                 valor={treinamentos ? numero.format(treinamentos.total) : '—'}
                 detalhe={treinamentos ? `${quantidade(treinamentos.vencidos, 'vencido', 'vencidos')} · ${numero.format(treinamentos.vencendo)} a vencer` : 'Dados indisponíveis'} />
             </section>

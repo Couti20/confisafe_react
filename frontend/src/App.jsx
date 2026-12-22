@@ -15,6 +15,7 @@ import './styles/components.css';
 import './styles/layout.css';
 import './styles/header.css';
 import './styles/contexto-unidade.css';
+import './styles/gestao-controles.css';
 import './styles/header-publico.css';
 import './styles/sidebar.css';
 import './styles/footer.css';

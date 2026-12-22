@@ -765,15 +765,17 @@
 }
 
 .area-card--warning {
-  border-color: var(--warning);
+  border-color: var(--gestao-atencao);
 }
 
 .area-card--warning::before {
-  background: linear-gradient(90deg, var(--warning) 0%, var(--danger) 100%);
+  background: var(--gestao-atencao);
 }
 
 .area-header {
   display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 1.5rem;

@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import AppLayout from '../components/Layout/AppLayout';
 import PageHeader from '../components/ui/PageHeader';
+import CelulaRegistro from '../components/ui/CelulaRegistro';
 import { EmptyState, Icon, PageSkeleton, Pagination } from '../components/ui';
 import { useEmployees, useEPIs } from '../hooks';
 import '../styles/epis.css';
@@ -126,31 +127,40 @@ const EPIs = () => {
                 {buscando ? <p role="status">Carregando funcionários…</p> : errorEmp ? (
                   <div>
                     <p role="alert">Não foi possível carregar os funcionários.</p>
-                    <button type="button" className="btn-secondary" onClick={refreshEmp}>Tentar novamente</button>
+                    <button type="button" className="gestao-botao" onClick={refreshEmp}>Tentar novamente</button>
                   </div>
                 ) : funcionarios.length ? (
                   <div className="table-container" role="region" tabIndex={0} aria-label="Tabela de funcionários">
-                    <table className="monitoring-table">
+                    <table className="monitoring-table lista-registros" role="table" aria-label="Conformidade por funcionário">
                       <thead>
-                        <tr>
-                          <th scope="col">Funcionário</th><th scope="col">Setor</th>
-                          {EPIS.map(([id, nome]) => <th key={id} scope="col">{nome}</th>)}
-                          <th scope="col">Conformidade</th>
+                        <tr role="row">
+                          <th role="columnheader" scope="col">Funcionário</th>
+                          <th role="columnheader" scope="col">Conformidade</th>
+                          <th role="columnheader" scope="col">Setor</th>
+                          {EPIS.map(([id, nome]) => <th role="columnheader" key={id} scope="col">{nome}</th>)}
                         </tr>
                       </thead>
                       <tbody>
                         {funcionarios.map((funcionario) => {
-                          const [cor, status] = CONFORMIDADE[funcionario.statusEpi] ?? ['warning', 'Sem avaliação'];
+                          const [cor, status] = CONFORMIDADE[funcionario.statusEpi] ?? ['', 'Sem avaliação'];
                           return (
-                            <tr key={funcionario.id}>
-                              <td><Link className="epis-link" to={`/controle-acesso?busca=${encodeURIComponent(funcionario.nome)}`}>{funcionario.nome}</Link></td>
-                              <td>{funcionario.area}</td>
-                              {EPIS.map(([id]) => (
-                                <td key={id}><span className={`status-badge status-${funcionario[id] ? 'ok' : 'fail'}`}>
-                                  {funcionario[id] ? 'Registrado' : 'Pendente'}
-                                </span></td>
+                            <tr role="row" key={funcionario.id}>
+                              <CelulaRegistro tipo="identidade">
+                                <Link className="epis-link" to={`/controle-acesso?busca=${encodeURIComponent(funcionario.nome)}`}>
+                                  {funcionario.nome}
+                                </Link>
+                              </CelulaRegistro>
+                              <CelulaRegistro tipo="situacao">
+                                <span className={`gestao-etiqueta gestao-etiqueta--${cor}`}>{status}</span>
+                              </CelulaRegistro>
+                              <CelulaRegistro rotulo="Setor">{funcionario.area}</CelulaRegistro>
+                              {EPIS.map(([id, nome]) => (
+                                <CelulaRegistro key={id} rotulo={nome}>
+                                  <span className={`gestao-etiqueta gestao-etiqueta--${funcionario[id] ? 'success' : 'warning'}`}>
+                                    {funcionario[id] ? 'Registrado' : 'Pendente'}
+                                  </span>
+                                </CelulaRegistro>
                               ))}
-                              <td><span className={`badge badge-${cor}`}>{status}</span></td>
                             </tr>
                           );
                         })}
@@ -173,7 +183,9 @@ const EPIs = () => {
                       <article key={area.nome} className={`area-card ${area.status === 'warning' ? 'area-card--warning' : ''}`}>
                         <div className="area-header">
                           <h3>{area.nome}</h3>
-                          <span className={`area-status status-${area.status}`}>{area.conformidade}%</span>
+                          <span className={`gestao-etiqueta gestao-etiqueta--${area.status === 'ok' ? 'success' : 'warning'}`}>
+                            {area.conformidade}% em conformidade
+                          </span>
                         </div>
                         <p>{area.conformes} de {area.funcionarios} registros em conformidade</p>
                         <Link className="epis-link" to={`/epis?aba=funcionarios&setor=${encodeURIComponent(area.nome)}`}>

@@ -70,23 +70,22 @@
 .painel-indicador--azul,
 .painel-pendencia--azul {
   --painel-icone-bg: #e7f0fa;
-  --painel-icone-cor: #245585;
+  --painel-icone-cor: var(--gestao-informacao);
 }
 
 .painel-indicador--verde {
-  --painel-icone-bg: #e4f4ed;
-  --painel-icone-cor: #176449;
+  --painel-icone-bg: var(--gestao-positivo-fundo);
+  --painel-icone-cor: var(--gestao-positivo);
 }
 
-.painel-indicador--ambar,
 .painel-pendencia--ambar {
-  --painel-icone-bg: #fff0d8;
-  --painel-icone-cor: #805009;
+  --painel-icone-bg: var(--gestao-atencao-fundo);
+  --painel-icone-cor: var(--gestao-atencao);
 }
 
 .painel-pendencia--vermelho {
-  --painel-icone-bg: #fbe9e7;
-  --painel-icone-cor: #903832;
+  --painel-icone-bg: var(--gestao-critico-fundo);
+  --painel-icone-cor: var(--gestao-critico);
 }
 
 .painel-indicador-titulo {

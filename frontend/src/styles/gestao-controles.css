@@ -1,0 +1,225 @@
+.gestao-botao {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  max-width: 100%;
+  padding: 7px 13px;
+  border: 1px solid #8da4ad;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--gestao-texto);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.gestao-botao svg {
+  flex-shrink: 0;
+}
+
+.gestao-botao:hover:not(:disabled) {
+  background: var(--gestao-fundo);
+}
+
+.gestao-botao.gestao-botao--principal,
+.gestao-cabecalho-acoes .gestao-botao--principal {
+  border-color: var(--gestao-acao);
+  background: var(--gestao-acao);
+  color: #fff;
+}
+
+.gestao-botao.gestao-botao--principal:hover:not(:disabled),
+.gestao-cabecalho-acoes .gestao-botao--principal:hover:not(:disabled) {
+  background: #004a37;
+}
+
+.gestao-botao--perigo {
+  border-color: var(--gestao-critico);
+  color: var(--gestao-critico);
+}
+
+.gestao-botao--perigo:hover:not(:disabled) {
+  background: var(--gestao-critico-fundo);
+}
+
+.gestao-botao:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.gestao-botao:focus-visible,
+.lista-registros a:focus-visible {
+  outline: 2px solid var(--gestao-foco);
+  outline-offset: 2px;
+}
+
+.gestao-etiqueta {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: var(--gestao-fundo);
+  color: var(--gestao-texto-suave);
+  font-size: 0.8125rem;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.gestao-etiqueta--success {
+  background: var(--gestao-positivo-fundo);
+  color: var(--gestao-positivo);
+}
+
+.gestao-etiqueta--warning {
+  background: var(--gestao-atencao-fundo);
+  color: var(--gestao-atencao);
+}
+
+.gestao-etiqueta--danger {
+  background: var(--gestao-critico-fundo);
+  color: var(--gestao-critico);
+}
+
+table.lista-registros {
+  width: 100%;
+  min-width: 0;
+  border-spacing: 0;
+  border-collapse: collapse;
+  color: var(--gestao-texto);
+}
+
+table.lista-registros thead th {
+  padding: 12px 14px;
+  background: var(--gestao-fundo);
+  color: var(--gestao-texto-suave);
+  text-align: left;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  white-space: normal;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+table.lista-registros tbody :is(td, th) {
+  padding: 12px 14px;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  vertical-align: middle;
+  color: var(--gestao-texto);
+  font-size: 0.875rem;
+}
+
+.lista-registros .registro-identidade {
+  font-weight: 650;
+}
+
+.registro-rotulo {
+  display: none;
+}
+
+.registro-acoes-lista summary {
+  list-style: none;
+  white-space: nowrap;
+}
+
+.registro-acoes-lista summary::-webkit-details-marker {
+  display: none;
+}
+
+.registro-acoes-lista[open] summary svg {
+  transform: rotate(90deg);
+}
+
+.registro-acoes-opcoes {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.registro-acoes-opcoes button {
+  justify-content: flex-start;
+}
+
+@media (max-width: 1024px) {
+  table.lista-registros {
+    display: block;
+    position: relative;
+  }
+
+  table.lista-registros thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .lista-registros tbody {
+    display: grid;
+    gap: 10px;
+  }
+
+  table.lista-registros tbody tr,
+  table.lista-registros tbody tr:last-child {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 10px 14px;
+    padding: 12px;
+    border: 1px solid var(--gestao-borda);
+    border-radius: 10px;
+    background: #fff;
+  }
+
+  table.lista-registros tbody :is(td, th) {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .lista-registros .registro-identidade {
+    grid-column: 1;
+    align-self: center;
+  }
+
+  .lista-registros .registro-situacao {
+    grid-column: 2;
+    align-self: center;
+    justify-self: end;
+    text-align: right;
+  }
+
+  .lista-registros :is(.registro-acoes, .registro-mensagem) {
+    grid-column: 1 / -1;
+  }
+
+  .registro-rotulo {
+    display: block;
+    margin-bottom: 3px;
+    color: var(--gestao-texto-suave);
+    font-size: 0.75rem;
+  }
+
+  .lista-registros .gestao-botao {
+    min-height: 44px;
+  }
+
+  .lista-registros .employee-info {
+    gap: 8px;
+  }
+
+  .lista-registros .employee-details {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .lista-registros .employee-avatar {
+    display: none;
+  }
+}
