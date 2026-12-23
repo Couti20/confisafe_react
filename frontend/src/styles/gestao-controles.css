@@ -223,3 +223,14 @@ table.lista-registros tbody :is(td, th) {
     display: none;
   }
 }
+
+.erro-consulta {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--gestao-borda);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--gestao-texto);
+}

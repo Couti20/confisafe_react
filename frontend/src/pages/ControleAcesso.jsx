@@ -8,6 +8,8 @@ import { useSearchParams } from 'react-router-dom';
 import { useAcesso } from '../hooks/useAcesso';
 import AppLayout from '../components/Layout/AppLayout';
 import PageHeader from '../components/ui/PageHeader';
+import ErroConsulta from '../components/ui/ErroConsulta';
+import { mensagemFalha } from '../utils/mensagensDeAcesso';
 import AcoesRegistro from '../components/ui/AcoesRegistro';
 import CelulaRegistro from '../components/ui/CelulaRegistro';
 import { Icon, Modal, StatCard, Pagination, ConfirmDialog, EmptyState } from '../components/ui';
@@ -52,6 +54,7 @@ const ControleAcesso = () => {
     busca: debouncedSearch, status: filterType === 'all' ? '' : filterType, pagina: currentPage, comEstatisticas: true,
   });
   const paginaVisivel = Math.min(currentPage, Math.max(1, totalPages));
+  const temFiltro = Boolean(searchTerm.trim()) || filterType !== 'all';
   const buscando = searchTerm.trim() !== debouncedSearch || loading || (!error && paginaVisivel !== currentPage);
 
   useEffect(() => {
@@ -85,22 +88,33 @@ const ControleAcesso = () => {
     });
   };
 
+  function limparFiltros() {
+    setSearchTerm('');
+    setCurrentPage(1);
+    setParams((anteriores) => {
+      const novos = new URLSearchParams(anteriores);
+      novos.delete('busca');
+      novos.delete('status');
+      return novos;
+    });
+  }
+
   const closeConfirm = () => setConfirm({ open: false, title: '', message: '', onConfirm: null, variant: 'danger' });
 
   const handleDelete = (id) => {
     const emp = employees.find((e) => e.id === id);
     setConfirm({
       open: true,
-      title: 'Remover acesso',
-      message: `Tem certeza que deseja remover o acesso de ${emp?.nome ?? 'este funcionário'}? Esta ação não pode ser desfeita.`,
+      title: 'Excluir funcionário',
+      message: `Deseja excluir o cadastro de ${emp?.nome ?? 'este funcionário'}? A exclusão é permanente.`,
       variant: 'danger',
       onConfirm: async () => {
         closeConfirm();
         try {
           await deleteEmployee(id);
-          toast.success('Acesso removido com sucesso.');
-        } catch {
-          toast.error('Erro ao remover funcionário. Tente novamente.');
+          toast.success('Funcionário excluído.');
+        } catch (erro) {
+          toast.error(mensagemFalha(erro, 'Não foi possível excluir o funcionário. Tente novamente.', 'excluir funcionários'));
         }
       },
     });
@@ -118,8 +132,8 @@ const ControleAcesso = () => {
         try {
           await toggleStatus(id);
           toast.success('Acesso liberado com sucesso.');
-        } catch {
-          toast.error('Erro ao alterar status. Tente novamente.');
+        } catch (erro) {
+          toast.error(mensagemFalha(erro, 'Não foi possível liberar o acesso. Tente novamente.', 'liberar o acesso de funcionários'));
         }
       },
     });
@@ -204,8 +218,8 @@ const ControleAcesso = () => {
         toast.success('Funcionário cadastrado!', { id: toastId });
       }
       handleCloseModal();
-    } catch {
-      toast.error('Erro ao salvar. Tente novamente.', { id: toastId });
+    } catch (erro) {
+      toast.error(mensagemFalha(erro, 'Não foi possível salvar o funcionário. Tente novamente.', 'salvar cadastros de funcionários'), { id: toastId });
     } finally {
       setSalvando(false);
     }
@@ -298,13 +312,10 @@ const ControleAcesso = () => {
               </thead>
               <tbody>
                 {buscando ? (
-                  <tr role="row"><td role="cell" className="registro-mensagem" colSpan="6">Carregando funcionários…</td></tr>
+                  <tr role="row"><td role="cell" className="registro-mensagem" colSpan="6"><span role="status">Carregando funcionários…</span></td></tr>
                 ) : error ? (
                   <tr role="row"><td role="cell" className="registro-mensagem" colSpan="6">
-                    <p role="alert">{error.response?.status === 403
-                      ? 'Sua conta precisa estar vinculada a uma empresa.'
-                      : 'Não foi possível carregar os funcionários.'}</p>
-                    <button type="button" className="gestao-botao" onClick={refresh}>Tentar novamente</button>
+                    <ErroConsulta erro={error} recurso="os funcionários" tentarNovamente={refresh} />
                   </td></tr>
                 ) : employees.length > 0 ? (
                   employees.map((emp) => {
@@ -344,8 +355,12 @@ const ControleAcesso = () => {
                     <td role="cell" className="registro-mensagem" colSpan="6">
                       <EmptyState
                         icon="users"
-                        title="Nenhum funcionário encontrado"
-                        message={searchTerm || filterType !== 'all' ? 'Tente ajustar os filtros de busca.' : 'Cadastre o primeiro funcionário clicando em "Adicionar Funcionário".'}
+                        title={temFiltro ? 'Nenhum funcionário corresponde aos filtros' : 'Nenhum funcionário cadastrado nesta unidade'}
+                        message={!temFiltro && !podeGerir ? 'Os funcionários aparecerão aqui após o cadastro pela equipe responsável.' : undefined}
+                        action={temFiltro
+                          ? <button type="button" className="gestao-botao" onClick={limparFiltros}>Limpar filtros</button>
+                          : podeGerir && <button type="button" className="gestao-botao gestao-botao--principal"
+                            onClick={() => handleOpenModal(null)}>Adicionar funcionário</button>}
                       />
                     </td>
                   </tr>
@@ -472,7 +487,6 @@ const ControleAcesso = () => {
         <Modal
           panelClassName="modal-details"
           title="Detalhes do Funcionário"
-          subtitle="Informações completas e histórico"
           onClose={handleCloseDetailsModal}
           footer={
             <>
@@ -555,10 +569,10 @@ const ControleAcesso = () => {
           <div className="history-section">
             <h4 className="history-title">
               <Icon name="clock" size={18} />
-              Histórico de Alterações
+              Cadastro inicial
             </h4>
             <div className="timeline">
-              {viewingEmployee.historico.map((item, idx) => (
+              {(viewingEmployee.historico ?? []).map((item, idx) => (
                 <div key={idx} className="timeline-item">
                   <div className="timeline-dot"></div>
                   <div className="timeline-content">

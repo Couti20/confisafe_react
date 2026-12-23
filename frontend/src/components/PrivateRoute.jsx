@@ -1,5 +1,5 @@
 import React, { Fragment, useCallback, useEffect, useState } from 'react';
-import { Navigate, useLocation } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import { STORAGE_KEYS, ROUTES } from '../config/constants';
 import acessoService from '../services/acessoService';
 import { AcessoContext } from '../hooks/useAcesso';
@@ -62,15 +62,21 @@ function RotaAutenticada({ children, somenteAdministrador }) {
   });
   const valor = { ...contexto, administrador, podeGerir, unidade, selecionar, registrarUnidade };
 
-  if (somenteAdministrador && !administrador) {
-    return <Navigate to={ROUTES.INICIAL} replace />;
-  }
-
   return (
     <AcessoContext.Provider value={valor}>
       {!unidade && location.pathname !== ROUTES.CONFIGURACOES ? (
         <AppLayout>
-          <p role="status">Sua conta ainda precisa ser vinculada a uma empresa para acessar os módulos.</p>
+          <div className="erro-consulta">
+            <p role="status">Sua conta ainda está sem uma unidade vinculada. Fale com o administrador da sua empresa para acessar os módulos.</p>
+            <Link className="gestao-botao" to={ROUTES.CONFIGURACOES}>Abrir Configurações</Link>
+          </div>
+        </AppLayout>
+      ) : somenteAdministrador && !administrador ? (
+        <AppLayout>
+          <div className="erro-consulta">
+            <p role="alert">Apenas administradores podem gerenciar unidades e acessos. Fale com o administrador da sua empresa.</p>
+            <Link className="gestao-botao" to={ROUTES.INICIAL}>Voltar ao painel</Link>
+          </div>
         </AppLayout>
       ) : <Fragment key={unidadeId}>{children}</Fragment>}
     </AcessoContext.Provider>

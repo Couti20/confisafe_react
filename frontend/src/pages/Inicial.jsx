@@ -2,6 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import AppLayout from '../components/Layout/AppLayout';
 import PageHeader from '../components/ui/PageHeader';
+import ErroConsulta from '../components/ui/ErroConsulta';
+import { useAcesso } from '../hooks/useAcesso';
+import { acessoNegado } from '../utils/mensagensDeAcesso';
 import Icon from '../components/ui/Icon';
 import api from '../services/api';
 import '../styles/inicial.css';
@@ -47,6 +50,7 @@ function Pendencia({ destino, icone, titulo, detalhe, quantidade, cor }) {
 }
 
 const Inicial = () => {
+  const { podeGerir } = useAcesso();
   const [atualizacao, setAtualizacao] = useState(0);
   const [estado, setEstado] = useState(null);
 
@@ -67,7 +71,8 @@ const Inicial = () => {
   const [equipe, areas, treinamentos] = resultados.map((resultado) => resultado.value);
   const carregando = estado === null;
   const erros = resultados.filter((resultado) => resultado.status === 'rejected');
-  const semVinculo = erros.length === fontes.length && erros.every((erro) => erro.reason.response?.status === 403);
+  const painelBloqueado = erros.length === fontes.length && erros.every(({ reason }) => acessoNegado(reason));
+  const acessoParcial = erros.some(({ reason }) => acessoNegado(reason));
   const totalAvaliados = areas?.reduce((total, area) => total + area.funcionarios, 0) ?? 0;
   const totalConformes = areas?.reduce((total, area) => total + area.conformes, 0) ?? 0;
   const criticosDisponiveis = areas?.every((area) => totalValido(area.criticos)) ?? false;
@@ -108,18 +113,15 @@ const Inicial = () => {
       <div className="painel-gestao">
         <PageHeader title="Painel de gestão" description="Acompanhe a equipe, a conformidade de EPIs e as capacitações da unidade ativa.">
           {estado && erros.length === 0 && <span>Atualizado às {hora.format(estado.hora)}</span>}
-          <button type="button" onClick={atualizar} disabled={carregando}>
+          {!painelBloqueado && <button type="button" onClick={atualizar} disabled={carregando}>
             <Icon name="refresh" size={16} /> Atualizar dados
-          </button>
+          </button>}
         </PageHeader>
 
         {carregando ? (
           <div className="painel-aviso" role="status"><Icon name="refresh" size={20} /> Carregando o painel…</div>
-        ) : semVinculo ? (
-          <div className="painel-aviso" role="alert">
-            <Icon name="lock" size={20} />
-            Sua conta precisa estar vinculada a uma empresa. Procure o responsável pelo ConfiSafe na sua organização.
-          </div>
+        ) : painelBloqueado ? (
+          <ErroConsulta erro={erros[0].reason} recurso="os indicadores desta unidade" />
         ) : (
           <>
             {erros.length > 0 && (
@@ -128,6 +130,7 @@ const Inicial = () => {
                 {erros.length === fontes.length
                   ? 'Não foi possível carregar o painel. Tente atualizar os dados.'
                   : 'Parte dos indicadores está indisponível. Tente atualizar os dados.'}
+                {acessoParcial && ' Se o acesso continuar indisponível, fale com o administrador da sua empresa.'}
               </div>
             )}
             <section aria-label="Indicadores da unidade ativa" className="painel-indicadores">
@@ -163,7 +166,9 @@ const Inicial = () => {
                   <p>Calculada a partir dos EPIs registrados por funcionário.</p>
                 </header>
                 {!areas ? <p className="painel-vazio">Não foi possível consultar os setores.</p> : setores.length === 0 ? (
-                  <p className="painel-vazio">Cadastre funcionários e registre seus EPIs no Controle de Acesso para acompanhar os setores.</p>
+                  <p className="painel-vazio">{podeGerir
+                    ? 'Cadastre funcionários e registre seus EPIs no Controle de Acesso para acompanhar os setores.'
+                    : 'Os setores aparecerão aqui após o registro de funcionários e EPIs pela equipe responsável.'}</p>
                 ) : (
                   <ul className="painel-setores">
                     {setores.slice(0, 6).map((setor) => (
