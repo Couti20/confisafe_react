@@ -13,7 +13,7 @@ export function useTreinamentos() {
       const res = await api.get('/treinamentos');
       setTrainings(res.data.map(formatarTreinamento));
     } catch (e) {
-      setError(e.message);
+      setError(e);
     } finally {
       setLoading(false);
     }

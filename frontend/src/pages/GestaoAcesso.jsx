@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import AppLayout from '../components/Layout/AppLayout';
 import PageHeader from '../components/ui/PageHeader';
+import ErroConsulta from '../components/ui/ErroConsulta';
+import { mensagemFalha } from '../utils/mensagensDeAcesso';
 import Modal from '../components/ui/Modal';
 import { useAcesso } from '../hooks/useAcesso';
 import acessoService, { PERFIS } from '../services/acessoService';
@@ -18,7 +20,7 @@ export default function GestaoAcesso() {
   const { unidades, registrarUnidade } = useAcesso();
   const [usuarios, setUsuarios] = useState(null);
   const [tentativa, setTentativa] = useState(0);
-  const [erroLista, setErroLista] = useState(false);
+  const [erroLista, setErroLista] = useState(null);
   const [dialogo, setDialogo] = useState(null);
   const [formulario, setFormulario] = useState(FORMULARIO_VAZIO);
   const [salvando, setSalvando] = useState(false);
@@ -29,8 +31,8 @@ export default function GestaoAcesso() {
     const requisicao = new AbortController();
     acessoService.usuarios(requisicao.signal).then((dados) => {
       if (!requisicao.signal.aborted) setUsuarios(dados);
-    }).catch(() => {
-      if (!requisicao.signal.aborted) setErroLista(true);
+    }).catch((falha) => {
+      if (!requisicao.signal.aborted) setErroLista(falha);
     });
     return () => requisicao.abort();
   }, [tentativa]);
@@ -82,9 +84,10 @@ export default function GestaoAcesso() {
       fechar();
     } catch (falha) {
       const status = falha.response?.status;
-      setErro(falha.response?.data?.erro ?? (status === 400
+      const mensagem = falha.response?.data?.erro ?? (status === 400
         ? 'Confira os campos antes de salvar.'
-        : 'Não foi possível salvar. Tente novamente.'));
+        : 'Não foi possível salvar. Tente novamente.');
+      setErro(mensagemFalha(falha, mensagem, 'gerenciar unidades e acessos'));
     } finally {
       setSalvando(false);
     }
@@ -120,13 +123,10 @@ export default function GestaoAcesso() {
           </div>
           <p>O gestor pode editar registros e exportar CSV na sua unidade. O perfil Consulta tem acesso de leitura.</p>
           {erroLista ? (
-            <div>
-              <p role="alert">Não foi possível carregar os usuários.</p>
-              <button type="button" onClick={() => {
-                setErroLista(false);
-                setTentativa((atual) => atual + 1);
-              }}>Tentar novamente</button>
-            </div>
+            <ErroConsulta erro={erroLista} recurso="os usuários" tentarNovamente={() => {
+              setErroLista(null);
+              setTentativa((atual) => atual + 1);
+            }} />
           ) : !usuarios ? <p role="status">Carregando usuários…</p> : usuarios.length === 0 ? (
             <p>Nenhum usuário adicional cadastrado.</p>
           ) : (

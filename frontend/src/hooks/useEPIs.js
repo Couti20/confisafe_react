@@ -18,7 +18,7 @@ export function useEPIs() {
       setEpisList(episRes.data);
       setAreas(areasRes.data);
     } catch (e) {
-      setError(e.message);
+      setError(e);
     } finally {
       setLoading(false);
     }

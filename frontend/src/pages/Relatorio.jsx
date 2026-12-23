@@ -1,4 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ROUTES } from '../config/constants';
+import ErroConsulta from '../components/ui/ErroConsulta';
+import { mensagemFalha } from '../utils/mensagensDeAcesso';
 import { useAcesso } from '../hooks/useAcesso';
 import AppLayout from '../components/Layout/AppLayout';
 import PageHeader from '../components/ui/PageHeader';
@@ -11,6 +15,7 @@ const RELATORIOS = {
     titulo: 'Funcionários',
     descricao: 'Cadastro por setor, nível de acesso e situação.',
     icone: 'users',
+    rota: ROUTES.CONTROLE_ACESSO,
     setor: true,
     data: 'Data de cadastro',
     status: [['ATIVO', 'Ativos'], ['BLOQUEADO', 'Bloqueados']],
@@ -19,6 +24,7 @@ const RELATORIOS = {
     titulo: 'Conformidade de EPIs',
     descricao: 'Equipamentos conferidos por funcionário e setor.',
     icone: 'shield',
+    rota: ROUTES.CONTROLE_ACESSO,
     setor: true,
     status: [['CONFORME', 'Conformes'], ['NAO_CONFORME', 'Não conformes'], ['CRITICO', 'Críticos']],
   },
@@ -26,6 +32,7 @@ const RELATORIOS = {
     titulo: 'Treinamentos',
     descricao: 'Registros de conclusão, validade e vencimentos.',
     icone: 'book-open',
+    rota: ROUTES.TREINAMENTO,
     data: 'Data de conclusão',
     status: [['VALIDO', 'Válidos'], ['VENCENDO', 'A vencer'], ['VENCIDO', 'Vencidos']],
   },
@@ -62,6 +69,7 @@ const Relatorio = () => {
   const resposta = resultado?.consulta === consulta ? resultado : null;
   const dados = resposta?.dados;
   const carregando = !resposta;
+  const temFiltros = Object.keys(consulta.filtros).length > 0;
   const filtrosPendentes = Object.entries(filtros).some(([chave, valor]) => valor !== (consulta.filtros[chave] || ''));
 
   useEffect(() => {
@@ -89,10 +97,7 @@ const Relatorio = () => {
       })
       .catch((erro) => {
         if (controller.signal.aborted) return;
-        const mensagem = erro.response?.status === 403
-          ? 'Sua conta precisa estar vinculada a uma empresa para consultar os relatórios.'
-          : erro.response?.data?.erro || 'Não foi possível consultar os registros. Tente novamente.';
-        setResultado({ consulta, erro: mensagem });
+        setResultado({ consulta, erro });
       });
     return () => controller.abort();
   }, [consulta]);
@@ -140,8 +145,10 @@ const Relatorio = () => {
     try {
       const arquivo = await relatorioService.exportarCsv(consulta.tipo, consulta.filtros, requisicao.signal);
       if (!requisicao.signal.aborted) baixarArquivo(arquivo, consulta.tipo);
-    } catch {
-      if (!requisicao.signal.aborted) setErroExportacao('Não foi possível baixar o CSV. Tente novamente.');
+    } catch (erro) {
+      if (!requisicao.signal.aborted) {
+        setErroExportacao(mensagemFalha(erro, 'Não foi possível baixar o CSV. Tente novamente.', 'exportar este relatório'));
+      }
     } finally {
       if (!requisicao.signal.aborted) setExportando(false);
     }
@@ -206,7 +213,7 @@ const Relatorio = () => {
             <div className="relatorios-acoes">
               <button type="submit" className="relatorios-primario">Aplicar filtros</button>
               <button type="button" className="relatorios-secundario" onClick={limparFiltros}
-                disabled={!filtrosPendentes && Object.keys(consulta.filtros).length === 0}>Limpar</button>
+                disabled={!filtrosPendentes && !temFiltros}>Limpar</button>
             </div>
           </form>
         </section>
@@ -227,16 +234,21 @@ const Relatorio = () => {
           {erroExportacao && <p className="relatorios-erro" role="alert">{erroExportacao}</p>}
 
           {carregando ? <p className="relatorios-nota" role="status">Carregando registros…</p> : resposta.erro ? (
-            <div className="relatorios-vazio">
-              <p role="alert">{resposta.erro}</p>
-              <button type="button" className="relatorios-secundario" onClick={() => setConsulta({ ...consulta })}>Tentar novamente</button>
-            </div>
+            <ErroConsulta erro={resposta.erro} recurso="os registros do relatório"
+              mensagem={resposta.erro.response?.status === 400 ? resposta.erro.response.data?.erro : undefined}
+              tentarNovamente={() => setConsulta({ ...consulta })} />
           ) : dados.registros.length === 0 ? (
-            <p className="relatorios-vazio">
-              {Object.keys(consulta.filtros).length
-                ? 'Nenhum registro corresponde aos filtros aplicados.'
-                : 'Ainda não há registros para este relatório.'}
-            </p>
+            <div className="relatorios-vazio">
+              <p>{temFiltros ? 'Nenhum registro corresponde aos filtros aplicados.' : 'Ainda não há registros para este relatório na unidade ativa.'}</p>
+              {temFiltros ? (
+                <button type="button" className="relatorios-secundario" onClick={limparFiltros}>Limpar filtros</button>
+              ) : podeGerir && (
+                <div>
+                  <p>Registre os dados no módulo correspondente para gerar o relatório.</p>
+                  <Link className="relatorios-secundario" to={relatorio.rota}>Abrir módulo de origem</Link>
+                </div>
+              )}
+            </div>
           ) : (
             <>
               <div className="relatorios-tabela" role="region" tabIndex={0} aria-label="Registros do relatório">

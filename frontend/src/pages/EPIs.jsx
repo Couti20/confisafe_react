@@ -2,6 +2,10 @@ import React, { useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import AppLayout from '../components/Layout/AppLayout';
 import PageHeader from '../components/ui/PageHeader';
+import { useAcesso } from '../hooks/useAcesso';
+import { ROUTES } from '../config/constants';
+import ErroConsulta from '../components/ui/ErroConsulta';
+import { acessoNegado } from '../utils/mensagensDeAcesso';
 import CelulaRegistro from '../components/ui/CelulaRegistro';
 import { EmptyState, Icon, PageSkeleton, Pagination } from '../components/ui';
 import { useEmployees, useEPIs } from '../hooks';
@@ -28,6 +32,7 @@ const FILTROS_CONFORMIDADE = {
 };
 
 const EPIs = () => {
+  const { podeGerir } = useAcesso();
   const [params, setParams] = useSearchParams();
   const { episList, areas, loading: loadingEpi, error: errorEpi, refresh: refreshEpi } = useEPIs();
   const aba = params.get('aba') || 'funcionarios';
@@ -57,7 +62,7 @@ const EPIs = () => {
   const conformes = areas.reduce((total, area) => total + area.conformes, 0);
   const avaliados = areas.reduce((total, area) => total + area.funcionarios, 0);
   const carregando = loadingEpi;
-  const falha = errorEpi;
+  const temFiltro = Boolean(conformidade || setorAtivo);
 
   function alterarParametro(chave, valor) {
     setParams((anteriores) => {
@@ -65,6 +70,16 @@ const EPIs = () => {
       if (valor) novos.set(chave, valor);
       else novos.delete(chave);
       if (chave === 'setor' || chave === 'conformidade') novos.delete('pagina');
+      return novos;
+    });
+  }
+
+  function limparFiltros() {
+    setParams((anteriores) => {
+      const novos = new URLSearchParams(anteriores);
+      novos.delete('setor');
+      novos.delete('conformidade');
+      novos.delete('pagina');
       return novos;
     });
   }
@@ -77,13 +92,13 @@ const EPIs = () => {
   return (
     <AppLayout className="page-epis">
       <PageHeader title="Conformidade de EPIs" description="Consulte os EPIs registrados por funcionário e setor.">
-        <button type="button" onClick={atualizar} disabled={carregando}>
+        {!acessoNegado(errorEpi) && <button type="button" onClick={atualizar} disabled={carregando}>
           <Icon name="refresh" size={17} /> Atualizar
-        </button>
+        </button>}
       </PageHeader>
 
-      {carregando ? <PageSkeleton /> : falha ? (
-        <p className="page-error" role="alert">Não foi possível carregar os dados de EPIs. Tente atualizar a página.</p>
+      {carregando ? <PageSkeleton /> : errorEpi ? (
+        <ErroConsulta erro={errorEpi} recurso="os dados de EPIs" tentarNovamente={atualizar} />
       ) : (
         <>
           {avaliados > 0 && (
@@ -125,10 +140,7 @@ const EPIs = () => {
                   </label>
                 </div>
                 {buscando ? <p role="status">Carregando funcionários…</p> : errorEmp ? (
-                  <div>
-                    <p role="alert">Não foi possível carregar os funcionários.</p>
-                    <button type="button" className="gestao-botao" onClick={refreshEmp}>Tentar novamente</button>
-                  </div>
+                  <ErroConsulta erro={errorEmp} recurso="os funcionários" tentarNovamente={refreshEmp} />
                 ) : funcionarios.length ? (
                   <div className="table-container" role="region" tabIndex={0} aria-label="Tabela de funcionários">
                     <table className="monitoring-table lista-registros" role="table" aria-label="Conformidade por funcionário">
@@ -168,8 +180,11 @@ const EPIs = () => {
                     </table>
                   </div>
                 ) : <EmptyState icon="users"
-                  title={conformidade || setorAtivo ? 'Nenhum funcionário corresponde aos filtros' : 'Nenhum funcionário cadastrado'}
-                  action={!conformidade && !setorAtivo && <Link className="epis-link" to="/controle-acesso">Ir para Controle de Acesso</Link>} />}
+                  title={temFiltro ? 'Nenhum funcionário corresponde aos filtros' : 'Nenhum funcionário cadastrado nesta unidade'}
+                  message={!temFiltro && !podeGerir ? 'Os registros de EPIs por funcionário aparecerão aqui após o cadastro pela equipe responsável.' : undefined}
+                  action={temFiltro
+                    ? <button type="button" className="gestao-botao" onClick={limparFiltros}>Limpar filtros</button>
+                    : podeGerir && <Link className="gestao-botao gestao-botao--principal" to={ROUTES.CONTROLE_ACESSO}>Ir para Controle de Acesso</Link>} />}
                 <Pagination currentPage={paginaVisivel} totalPages={totalPages}
                   onPageChange={(valor) => alterarParametro('pagina', String(valor))} disabled={buscando || Boolean(errorEmp)} />
               </div>
@@ -195,7 +210,9 @@ const EPIs = () => {
                     ))}
                   </div>
                 ) : <EmptyState icon="shield" title="Nenhum setor para exibir"
-                  message="Os setores aparecem após o cadastro de funcionários no Controle de Acesso." />}
+                  message={podeGerir ? 'Cadastre os funcionários e seus setores em Controle de Acesso.'
+                    : 'Os setores aparecerão aqui após o cadastro dos funcionários pela equipe responsável.'}
+                  action={podeGerir && <Link className="gestao-botao" to={ROUTES.CONTROLE_ACESSO}>Ir para Controle de Acesso</Link>} />}
               </div>
             )}
 

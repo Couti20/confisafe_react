@@ -4,6 +4,8 @@ import toast from 'react-hot-toast';
 import { useAcesso } from '../hooks/useAcesso';
 import AppLayout from '../components/Layout/AppLayout';
 import PageHeader from '../components/ui/PageHeader';
+import ErroConsulta from '../components/ui/ErroConsulta';
+import { mensagemFalha } from '../utils/mensagensDeAcesso';
 import CelulaRegistro from '../components/ui/CelulaRegistro';
 import { Icon, ConfirmDialog, PageSkeleton, EmptyState } from '../components/ui';
 import { useTreinamentos } from '../hooks';
@@ -36,8 +38,7 @@ const Treinamento = () => {
   const filtro = Object.hasOwn(STATUS, statusParam) ? statusParam : '';
   const treinamentos = filtro ? trainings.filter((treinamento) => treinamento.status === filtro) : trainings;
 
-  function mudarFiltro(event) {
-    const valor = event.target.value;
+  function mudarFiltro(valor) {
     setParams((anteriores) => {
       const novos = new URLSearchParams(anteriores);
       if (valor) novos.set('status', valor);
@@ -70,8 +71,8 @@ const Treinamento = () => {
       setForm(null);
       setParams({});
       toast.success('Treinamento cadastrado.');
-    } catch {
-      setErroForm('Não foi possível salvar o treinamento. Tente novamente.');
+    } catch (erro) {
+      setErroForm(mensagemFalha(erro, 'Não foi possível salvar o treinamento. Tente novamente.', 'registrar treinamentos'));
     } finally {
       setSalvando(false);
     }
@@ -83,8 +84,8 @@ const Treinamento = () => {
     try {
       await deleteTraining(id);
       toast.success('Treinamento excluído.');
-    } catch {
-      toast.error('Não foi possível excluir o treinamento.');
+    } catch (erro) {
+      toast.error(mensagemFalha(erro, 'Não foi possível excluir o treinamento. Tente novamente.', 'excluir treinamentos'));
     }
   }
 
@@ -120,17 +121,14 @@ const Treinamento = () => {
       )}
 
       {loading ? <PageSkeleton /> : error ? (
-        <div>
-          <p className="page-error" role="alert">Não foi possível carregar os treinamentos.</p>
-          <button type="button" className="gestao-botao" onClick={refresh}>Tentar novamente</button>
-        </div>
+        <ErroConsulta erro={error} recurso="os treinamentos" tentarNovamente={refresh} />
       ) : (
         <section className="tabs-section" aria-labelledby="treinamentos-lista">
           <div className="treinamento-filtro">
             <h3 id="treinamentos-lista">Registros de treinamento</h3>
             <div>
               <label htmlFor="treinamento-status">Validade</label>
-              <select id="treinamento-status" className="filter-select" value={filtro} onChange={mudarFiltro}>
+              <select id="treinamento-status" className="filter-select" value={filtro} onChange={(event) => mudarFiltro(event.target.value)}>
                 <option value="">Todos</option>
                 {Object.entries(STATUS).map(([id, item]) => <option key={id} value={id}>{item.filtro}</option>)}
               </select>
@@ -177,8 +175,13 @@ const Treinamento = () => {
               </table>
             </div>
           ) : (
-            <EmptyState icon="book-open" title={filtro ? 'Nenhum registro com esse status' : 'Nenhum treinamento cadastrado'}
-              message={filtro ? 'Selecione outro filtro para consultar os registros.' : 'Use Novo treinamento para registrar uma capacitação concluída.'} />
+            <EmptyState icon="book-open"
+              title={filtro ? 'Nenhum treinamento corresponde ao filtro' : 'Nenhum treinamento cadastrado nesta unidade'}
+              message={!filtro && !podeGerir ? 'Os treinamentos aparecerão aqui após o registro pela equipe responsável.' : undefined}
+              action={filtro
+                ? <button type="button" className="gestao-botao" onClick={() => mudarFiltro('')}>Limpar filtro</button>
+                : podeGerir && !form && <button type="button" className="gestao-botao gestao-botao--principal"
+                  onClick={abrirFormulario}>Novo treinamento</button>} />
           )}
         </section>
       )}
